@@ -92,7 +92,11 @@ export type Capability =
   // Audit trail
   | "activity.view"
   // Platform-wide registration open/closed toggle (Super Admin/Admin only).
-  | "registration.manage";
+  | "registration.manage"
+  // Judge groups: who's assigned to which judging panel. Super Admin/Admin
+  // only — judges never manage their own assignments, only see the effect
+  // of them.
+  | "groups.manage";
 
 const ALL_ROLES: Role[] = [
   "super_admin",
@@ -158,6 +162,7 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
 
   "activity.view": ["super_admin", "admin"],
   "registration.manage": ["super_admin", "admin"],
+  "groups.manage": ["super_admin", "admin"],
 };
 
 // Which roles a given role may create/edit/deactivate. "super_admin" is never

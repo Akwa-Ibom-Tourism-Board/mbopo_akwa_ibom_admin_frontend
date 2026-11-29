@@ -7,6 +7,7 @@ import {
   Newspaper,
   Handshake,
   Settings,
+  Shuffle,
   Tag,
   Trophy,
   UserCog,
@@ -120,6 +121,12 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         label: "Users",
         icon: UserCog,
         capability: "users.manage",
+      },
+      {
+        to: "/groups",
+        label: "Judge Groups",
+        icon: Shuffle,
+        capability: "groups.manage",
       },
       {
         to: "/activity-log",

@@ -16,6 +16,7 @@ import {
 } from "@/features/voting-content";
 import { CandidateScoringPage, LeaderboardPage } from "@/features/judging";
 import { StagePage } from "@/features/stages";
+import { GroupDetailPage, GroupsPage } from "@/features/groups";
 import { JudgingRedirect } from "./JudgingRedirect";
 import { AdminShell } from "@/shared/components";
 import { NotFoundPage } from "./NotFoundPage";
@@ -92,6 +93,11 @@ export function AppRoutes() {
           <Route element={<RoleGuard capability="users.manage" />}>
             <Route path="/users" element={<UsersPage />} />
             <Route path="/users/bulk" element={<BulkAddUsersPage />} />
+          </Route>
+
+          <Route element={<RoleGuard capability="groups.manage" />}>
+            <Route path="/groups" element={<GroupsPage />} />
+            <Route path="/groups/:id" element={<GroupDetailPage />} />
           </Route>
 
           <Route element={<RoleGuard capability="complaints.view" />}>
