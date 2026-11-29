@@ -31,7 +31,7 @@ const norm = (s: string) =>
     .replace(/[\s_-]+/g, " ")
     .trim();
 
-// "Head Judge", "head_judge", "head-judge", "customer service" … all work.
+// "Customer Service", "customer_service", "customer-service" … all work.
 export function parseRole(text: string): Role | "" {
   const t = norm(text);
   if (!t) return "";
@@ -91,8 +91,6 @@ export function validateRows(
 ): Record<number, string> {
   const problems: Record<number, string> = {};
   const seen = new Set<string>();
-  const activeHead = existing.find((u) => u.role === "head_judge" && u.active);
-  let headRows = 0;
 
   for (const r of rows) {
     if (isBlank(r)) continue;
@@ -107,12 +105,6 @@ export function validateRows(
     else if (existing.some((u) => u.email.toLowerCase() === email))
       problem = "This email already has an account";
     else if (seen.has(email)) problem = "Same email appears twice in this list";
-    else if (r.role === "head_judge") {
-      headRows++;
-      if (activeHead)
-        problem = `${activeHead.firstName} ${activeHead.lastName} is already the Head Judge`;
-      else if (headRows > 1) problem = "Only one Head Judge is allowed";
-    }
     if (email) seen.add(email);
     if (problem) problems[r.key] = problem;
   }

@@ -76,8 +76,8 @@ export function JudgeDashboard() {
 
       <NoteBox>
         Scores can be saved as drafts and corrected while the stage is open.
-        Once the Head Judge closes it, scores are locked. You can see other
-        judges' scores on the leaderboard but only ever change your own.
+        Once an Admin closes it, scores are locked. You can see other judges'
+        scores on the leaderboard but only ever change your own.
       </NoteBox>
     </>
   );

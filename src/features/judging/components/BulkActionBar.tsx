@@ -17,7 +17,7 @@ import { useDisqualify } from "../api/hooks";
 
 // Rendered inside the stage table's bulk bar: disqualify the selected
 // candidates, individually or in bulk. Disqualification is for breaking a
-// rule and always needs a reason; "who goes through" is the Head Judge's
+// rule and always needs a reason; "who goes through" is decided when
 // finalize step, not a bulk action here.
 export function BulkActionBar({
   selected,

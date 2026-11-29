@@ -49,7 +49,7 @@ export interface Candidate {
   additionalVideos: CandidateVideo[];
   voteCount: number;
 
-  // ── Details tier (candidates.viewDetails — Judge/Head Judge/Admin/Super Admin)
+  // ── Details tier (candidates.viewDetails — Judge/Admin/Super Admin)
   stage?: CandidateStage | null;
   phase?: PhaseId | null;
   candidateStatus?: CandidateStatus | null;
@@ -87,7 +87,7 @@ export interface Candidate {
   // VIN is optional and verified in the background after submission, never
   // blocking it — the outcome, and the VIN as entered, are both a judging
   // signal, so (unlike the separately-confirmed `vin` below) they're in the
-  // details tier, available to Judge/Head Judge too. null here means "no
+  // details tier, available to Judge too. null here means "no
   // VIN was given at all", distinct from isVinVerified: false ("given but
   // failed") or null ("given, not checked yet").
   isVinVerified?: boolean | null;
@@ -125,8 +125,7 @@ export interface CandidateEvent {
 }
 
 export const STAGE_LABELS: Record<CandidateStage, string> = {
-  lga_selection: "Local Government",
-  senatorial_selection: "Senatorial District",
+  auditions: "Auditions",
   grand_finale: "Grand Finale",
 };
 

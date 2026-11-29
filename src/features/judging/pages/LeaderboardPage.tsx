@@ -18,7 +18,7 @@ import type { LeaderboardEntry } from "../types";
 export function LeaderboardPage() {
   const states = usePhaseStates().data;
   const [phase, setPhase] = useState<PhaseId>(
-    () => "lga", // refined below once stage states load
+    () => "auditions", // refined below once stage states load
   );
   const [chosen, setChosen] = useState(false);
   // Default to the open stage once we know which it is.

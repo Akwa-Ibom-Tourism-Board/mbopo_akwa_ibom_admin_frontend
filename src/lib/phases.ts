@@ -1,14 +1,16 @@
 // The competition is a fixed sequence of "stages of elimination". Each one is
-// opened by an Admin or Super Admin, judged, then finalized and closed by the
-// Head Judge before the next can be opened:
-//   Local Government → Senatorial → Grand Finale Round 1 … Round 5
+// opened by an Admin or Super Admin, judged, then finalized (results
+// submitted) by a Judge, and closed by an Admin or Super Admin before the
+// next can be opened:
+//   Auditions → Grand Finale Round 1 … Round 5
 // (The Grand Finale is one stage in the selection document, split here into
-// its five rounds because each round cuts the field.)
-export type CandidateStage =
-  "lga_selection" | "senatorial_selection" | "grand_finale";
+// its five rounds because each round cuts the field. Auditions used to be
+// two separate stages — Local Government, then Senatorial — merged into
+// one, judged manually with no automatic per-LGA/per-district quota.)
+export type CandidateStage = "auditions" | "grand_finale";
 
 export type PhaseId =
-  "lga" | "senatorial" | "gf-r1" | "gf-r2" | "gf-r3" | "gf-r4" | "gf-r5";
+  "auditions" | "gf-r1" | "gf-r2" | "gf-r3" | "gf-r4" | "gf-r5";
 
 export interface PhaseDef {
   id: PhaseId;
@@ -20,8 +22,7 @@ export interface PhaseDef {
 }
 
 const defs: Omit<PhaseDef, "path">[] = [
-  { id: "lga", label: "Local Government", stage: "lga_selection" },
-  { id: "senatorial", label: "Senatorial", stage: "senatorial_selection" },
+  { id: "auditions", label: "Auditions", stage: "auditions" },
   {
     id: "gf-r1",
     label: "Round 1",
@@ -74,7 +75,7 @@ export const nextPhaseId = (id: PhaseId): PhaseId | undefined =>
 
 export const stageOfPhase = (id: PhaseId) => getPhaseDef(id).stage;
 
-// "Local Government", "Senatorial", "Grand Finale · Round 2"
+// "Auditions", "Grand Finale · Round 2"
 export const phaseTitle = (id: PhaseId) => {
   const p = getPhaseDef(id);
   return p.group ? `${p.group} · ${p.label}` : p.label;

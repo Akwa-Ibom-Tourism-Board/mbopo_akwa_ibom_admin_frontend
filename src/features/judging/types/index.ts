@@ -35,8 +35,6 @@ export interface StageConfig {
 export interface Judge {
   id: string;
   name: string;
-  // The Head Judge also scores; they additionally submit the results.
-  head?: boolean;
   // False once the account is deactivated (their scores then stop counting in
   // any stage that isn't closed).
   active?: boolean;
@@ -59,7 +57,7 @@ export interface LeaderboardEntry {
   candidate: Candidate;
   // Stage score per judge (average of that judge's submitted round scores).
   perJudge: Record<string, { score: number; rounds: number } | null>;
-  // Sum of the judges' stage scores — the figure the Head Judge finalizes on.
+  // Sum of the judges' stage scores — the figure results are submitted on.
   total: number | null;
   // Average across judges who have scored.
   average: number | null;
@@ -67,13 +65,13 @@ export interface LeaderboardEntry {
   perRound: Record<string, Record<string, number | null>>;
 }
 
-// Where a stage stands before the Head Judge can finalize it: who has still to
+// Where a stage stands before results can be submitted: who has still to
 // finish scoring. Judges-only data (it reveals scoring progress, not scores).
 export interface FinalizeStatus {
   phaseId: string;
   stageStatus: "pending" | "open" | "closed";
   fieldCount: number;
-  judges: { id: string; name: string; head?: boolean; outstanding: number }[];
+  judges: { id: string; name: string; outstanding: number }[];
   ready: boolean;
 }
 

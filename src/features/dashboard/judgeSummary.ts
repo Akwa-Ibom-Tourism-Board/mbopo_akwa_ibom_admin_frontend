@@ -19,7 +19,7 @@ export function useJudgeSummary() {
     live ? { phase: live, limit: 500 } : { limit: 1 },
   ).data?.contestants;
   // useMyPhaseScores needs a phase; when none is open its result is ignored.
-  const mine = useMyPhaseScores(user!.id, live ?? "lga").data;
+  const mine = useMyPhaseScores(user!.id, live ?? "auditions").data;
 
   if (!states || !candidates) return { loading: true as const };
   if (!live) return { loading: false as const, live: undefined };

@@ -102,7 +102,7 @@ export function useCloseStage() {
   return useMutation({ mutationFn: closeStage, onSuccess: invalidate });
 }
 
-// For whoever may submit results (Head Judge, Super Admin).
+// For whoever may submit results (Judge, Super Admin).
 export const useResultsStandings = (phase: PhaseId, enabled: boolean) =>
   useQuery({
     queryKey: ["judging", "standings", phase],

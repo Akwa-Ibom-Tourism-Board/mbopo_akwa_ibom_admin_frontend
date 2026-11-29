@@ -1,7 +1,7 @@
 import type { PhaseId } from "@/lib/phases";
 import type { Role } from "@/lib/rbac";
 
-// pending → open (an Admin / Super Admin opens it) → closed (the Head Judge
+// pending → open (an Admin / Super Admin opens it) → closed (a Judge
 // finalizes it). Closed is final: nobody changes a closed stage's scores.
 export type PhaseStatus = "pending" | "open" | "closed";
 

@@ -59,9 +59,9 @@ const Hint = styled.p`
 
 // The "results" step of an open stage, for everyone who has a part in it:
 //  • judges see how far each judge has got (judge roles only — it's judge data);
-//  • the Head Judge submits results once every judge has voted;
+//  • any Judge submits results once every judge has voted;
 //  • the Super Admin submits at any time, or submits and closes in one go;
-//  • once results are in, the Head Judge, an Admin or the Super Admin can close.
+//  • once results are in, an Admin or the Super Admin can close.
 // An Admin can't submit — until then they just see that results are awaited.
 export function ResultsPanel({
   phaseId,
@@ -172,7 +172,6 @@ export function ResultsPanel({
             <li key={j.id}>
               <Badge $tone={j.outstanding === 0 ? "primary" : "secondary"}>
                 {j.name}
-                {j.head ? " (Head)" : ""}
                 {j.outstanding === 0 ? " · done" : ` · ${j.outstanding} left`}
               </Badge>
             </li>
@@ -187,8 +186,8 @@ export function ResultsPanel({
               ? `Add up the scores and submit the results of ${phaseTitle(phaseId)} when you're ready.`
               : "You can submit results once every judge has scored every candidate."
             : can("stages.close")
-              ? "Waiting for the Head Judge to submit the results. The stage can be closed after that."
-              : "The Head Judge submits the results once every judge has voted."}
+              ? "Waiting for a judge to submit the results. The stage can be closed after that."
+              : "A judge submits the results once every judge has voted."}
       </Hint>
       {can("results.submit") && (
         <SubmitResultsDialog

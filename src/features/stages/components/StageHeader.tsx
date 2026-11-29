@@ -145,8 +145,7 @@ export function StageHeader({
         prev && (
           <Hint>
             <Lock size={14} style={{ flexShrink: 0, marginTop: 2 }} />
-            {phaseTitle(prev)} has to be closed by the Head Judge before this
-            stage can be opened.
+            {phaseTitle(prev)} has to be closed before this stage can be opened.
           </Hint>
         )}
       {state.status === "closed" && can("stages.open") && (
@@ -202,7 +201,7 @@ export function StageHeader({
         description={
           <>
             Judges will be able to change their scores for this stage again, and
-            the Head Judge's decision is undone — candidates who went through or
+            the submitted results are undone — candidates who went through or
             were cut come back into the stage.
             {wipes.length > 0 && (
               <strong style={{ display: "block", marginTop: 10 }}>

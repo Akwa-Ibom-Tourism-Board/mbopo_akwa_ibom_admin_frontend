@@ -5,7 +5,6 @@ import { Checkbox } from "@/shared/ui";
 import { ConfirmDialog } from "@/shared/components";
 import { inField } from "@/features/stages/utils/participants";
 import { phaseTitle, type PhaseId } from "@/lib/phases";
-import { PHASE_QUOTA } from "../data/mock-stages";
 import {
   useResultsStandings,
   useSubmitResults,
@@ -48,24 +47,12 @@ const Note = styled.p<{ $warn?: boolean }>`
   font-weight: ${({ $warn }) => ($warn ? 600 : 400)};
 `;
 
-// Suggested selection the Head Judge can change freely: the top scorers per
-// LGA up to its quota (Local Government 3, Senatorial 1); in a Grand Finale
-// round the top half, or the single leader in the last round.
+// Suggested selection the submitting Judge can change freely: the top half
+// of the field, or the single leader in the Grand Finale's last round.
+// There's no automatic per-LGA/per-district quota — judges decide manually
+// who goes through.
 function suggest(phase: PhaseId, standings: LeaderboardEntry[]) {
-  const quota = PHASE_QUOTA[phase];
   const picked = new Set<string>();
-  if (quota) {
-    const perLga = new Map<string, number>();
-    for (const e of standings) {
-      const lga = e.candidate.lga ?? "";
-      const n = perLga.get(lga) ?? 0;
-      if (n < quota) {
-        picked.add(e.candidate.id);
-        perLga.set(lga, n + 1);
-      }
-    }
-    return picked;
-  }
   const keep =
     phase === "gf-r5" ? 1 : Math.max(1, Math.ceil(standings.length / 2));
   standings.slice(0, keep).forEach((e) => picked.add(e.candidate.id));
@@ -73,7 +60,7 @@ function suggest(phase: PhaseId, standings: LeaderboardEntry[]) {
 }
 
 // Submit results: every judge's scores are added up and ranked, and whoever is
-// submitting (the Head Judge, or the Super Admin) ticks who goes through.
+// submitting (any Judge, or the Super Admin) ticks who goes through.
 // Submitting locks the scores; with `andClose` (Super Admin only) the stage is
 // closed in the same step.
 export function SubmitResultsDialog({
@@ -91,7 +78,6 @@ export function SubmitResultsDialog({
   const submit = useSubmitResults(phaseId);
   const submitAndClose = useSubmitResultsAndClose(phaseId);
   const finalize = andClose ? submitAndClose : submit;
-  const quota = PHASE_QUOTA[phaseId];
   const finalRound = phaseId === "gf-r5";
 
   const standings = useMemo(
@@ -107,25 +93,10 @@ export function SubmitResultsDialog({
     if (open) setPassed(suggest(phaseId, standings));
   }, [open, phaseId, standings]);
 
-  const overQuota = useMemo(() => {
-    if (!quota) return [];
-    const counts = new Map<string, number>();
-    standings.forEach((e) => {
-      if (passed.has(e.candidate.id)) {
-        const lga = e.candidate.lga ?? "";
-        counts.set(lga, (counts.get(lga) ?? 0) + 1);
-      }
-    });
-    return [...counts].filter(([, n]) => n > quota).map(([lga]) => lga);
-  }, [standings, passed, quota]);
-
   const noCut =
     !finalRound && phaseId.startsWith("gf-") && passed.size >= standings.length;
   const invalid =
-    passed.size === 0 ||
-    overQuota.length > 0 ||
-    noCut ||
-    (finalRound && passed.size !== 1);
+    passed.size === 0 || noCut || (finalRound && passed.size !== 1);
 
   return (
     <ConfirmDialog
@@ -168,17 +139,11 @@ export function SubmitResultsDialog({
         })
       }
     >
-      {overQuota.length > 0 && (
-        <Note $warn>
-          Over the limit of {quota} per LGA in: {overQuota.join(", ")}.
-        </Note>
-      )}
       {noCut && (
         <Note $warn>A round has to eliminate at least one candidate.</Note>
       )}
       <Note>
         {passed.size} of {standings.length} going through
-        {quota ? ` — at most ${quota} per LGA` : ""}
         {finalRound ? " — exactly one winner" : ""}.
       </Note>
       <Scroll>

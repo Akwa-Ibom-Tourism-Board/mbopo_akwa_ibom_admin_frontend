@@ -1,7 +1,6 @@
 import {
   Activity,
   Crown,
-  Landmark,
   MapPin,
   LayoutDashboard,
   LifeBuoy,
@@ -79,8 +78,7 @@ export const NAV_GROUPS: NavGroupConfig[] = [
   {
     label: "Stages",
     items: [
-      stageItem("lga", MapPin),
-      stageItem("senatorial", Landmark),
+      stageItem("auditions", MapPin),
       {
         label: "Grand Finale",
         icon: Crown,

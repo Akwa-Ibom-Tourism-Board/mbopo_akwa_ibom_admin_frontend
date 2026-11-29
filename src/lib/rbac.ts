@@ -10,19 +10,13 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
  */
 
 export type Role =
-  | "super_admin"
-  | "admin"
-  | "media"
-  | "judge"
-  | "head_judge"
-  | "customer_service";
+  "super_admin" | "admin" | "media" | "judge" | "customer_service";
 
 export const ROLE_LABELS: Record<Role, string> = {
   super_admin: "Super Admin",
   admin: "Admin",
   media: "Media",
   judge: "Judge",
-  head_judge: "Head Judge",
   customer_service: "Customer Service",
 };
 
@@ -33,9 +27,9 @@ export type Capability =
   | "applicants.manage"
   // The unified Participants view (features/participants) — one detail page
   // reachable from the Candidates/Applicants/Contestants tabs alike. Gates
-  // the sidebar entry and the /participants route; a Judge/Head Judge/Media
-  // viewer is additionally refused (server-side) any record that isn't a
-  // submitted Contestant.
+  // the sidebar entry and the /participants route; a Judge/Media viewer is
+  // additionally refused (server-side) any record that isn't a submitted
+  // Contestant.
   | "participants.view"
   // Start a direct email conversation with a participant from their unified
   // detail page — same roster as complaints.respond.
@@ -59,22 +53,26 @@ export type Capability =
   // granted to whoever can already see the outcome (viewDetails), not just
   // editDetails, since it isn't an edit to the application itself.
   | "candidates.retryVinVerification"
-  // Judging — the two judge roles only. Deliberately granted to no other
-  // role, including Super Admin: nobody outside the panel sees live scores.
+  // Judging — Judges only. Deliberately granted to no other role, including
+  // Super Admin: nobody outside the panel sees live scores. "results.submit"
+  // (deciding who goes through) is also a Judge power — there's no Head
+  // Judge any more; opening/closing the stage itself is Admin/Super Admin
+  // only (see stages.open/stages.close below).
   | "judging.access"
   | "judging.score"
   | "judging.decide"
   | "judging.leaderboard"
-  // Submitting a stage's results (who goes through): the Head Judge once every
-  // judge has voted, or the Super Admin at any time. Nobody — the Super Admin
-  // included — can edit or enter a judge's scores.
+  // Submitting a stage's results (who goes through): any Judge once every
+  // judge has voted, or the Super Admin at any time. Nobody — the Super
+  // Admin included — can edit or enter a judge's scores.
   | "results.submit"
   | "results.submitAnytime"
-  // Closing a stage. Head Judge and Admin only once results are submitted; the
-  // Super Admin whenever (submit + close in one go).
+  // Closing a stage: Admin/Super Admin only, once results are submitted;
+  // the Super Admin can also submit + close in one go, whenever.
   | "stages.close"
-  // Admin / Super Admin only: open the next stage (LGA, Senatorial, each
-  // Grand Finale round). Judges can close a stage out but never open one.
+  // Admin / Super Admin only: open the next stage (Auditions, each Grand
+  // Finale round). Judges can submit results but never open or close a
+  // stage themselves.
   | "stages.open"
   // Super Admin only: reopen ANY closed stage (everything after it is wiped).
   // Admin can only reopen the most recently closed one.
@@ -101,7 +99,6 @@ const ALL_ROLES: Role[] = [
   "admin",
   "media",
   "judge",
-  "head_judge",
   "customer_service",
 ];
 
@@ -116,11 +113,10 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
     "customer_service",
     "media",
     "judge",
-    "head_judge",
   ],
   "participants.message": ["super_admin", "admin", "customer_service"],
 
-  "candidates.view": ["super_admin", "admin", "media", "judge", "head_judge"],
+  "candidates.view": ["super_admin", "admin", "media", "judge"],
   "candidates.editPublicProfile": ["super_admin", "admin", "media"],
   "candidates.viewIdentity": ["super_admin", "admin"],
   // Customer Service gained this alongside the unified Participants view —
@@ -131,26 +127,20 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
     "super_admin",
     "admin",
     "judge",
-    "head_judge",
     "customer_service",
   ],
-  "stages.view": ["super_admin", "admin", "judge", "head_judge"],
+  "stages.view": ["super_admin", "admin", "judge"],
   "candidates.editDetails": ["super_admin", "admin"],
   "candidates.viewActivity": ["super_admin", "admin"],
-  "candidates.retryVinVerification": [
-    "super_admin",
-    "admin",
-    "judge",
-    "head_judge",
-  ],
+  "candidates.retryVinVerification": ["super_admin", "admin", "judge"],
 
-  "judging.access": ["judge", "head_judge"],
-  "judging.score": ["judge", "head_judge"],
-  "judging.decide": ["judge", "head_judge"],
-  "judging.leaderboard": ["judge", "head_judge"],
-  "results.submit": ["head_judge", "super_admin"],
+  "judging.access": ["judge"],
+  "judging.score": ["judge"],
+  "judging.decide": ["judge"],
+  "judging.leaderboard": ["judge"],
+  "results.submit": ["judge", "super_admin"],
   "results.submitAnytime": ["super_admin"],
-  "stages.close": ["head_judge", "admin", "super_admin"],
+  "stages.close": ["admin", "super_admin"],
 
   "stages.open": ["super_admin", "admin"],
   "stages.reopenAny": ["super_admin"],
@@ -173,17 +163,17 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
 // Which roles a given role may create/edit/deactivate. "super_admin" is never
 // listed as a target — it can't be created through this app, by anyone.
 export const ASSIGNABLE_ROLES: Record<Role, readonly Role[]> = {
-  super_admin: ["admin", "media", "judge", "head_judge", "customer_service"],
-  admin: ["media", "judge", "head_judge", "customer_service"],
+  super_admin: ["admin", "media", "judge", "customer_service"],
+  admin: ["media", "judge", "customer_service"],
   media: [],
   judge: [],
-  head_judge: [],
   customer_service: [],
 };
 
-// The two roles that sit on the judging panel.
-export const isJudgeRole = (role: Role | null | undefined) =>
-  role === "judge" || role === "head_judge";
+// Kept as a named predicate (rather than inlined at call sites) since it
+// used to cover two roles (Judge, Head Judge) and several call sites still
+// read naturally as "is this a judging-panel role" — now just Judge.
+export const isJudgeRole = (role: Role | null | undefined) => role === "judge";
 
 export function can(role: Role | null | undefined, capability: Capability) {
   return !!role && PERMISSIONS[capability].includes(role);
