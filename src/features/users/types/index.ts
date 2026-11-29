@@ -23,10 +23,13 @@ export type UserUpdate = Partial<Omit<NewUserInput, "email">> & {
   email?: string;
 };
 
-// The backend never emails this — see create.service.ts / create-bulk.service.ts
-// / reset-password.service.ts — it's generated and handed back once in the
-// response, so the admin creating the account must pass it on themselves.
+// The backend also emails this to the user (see create.service.ts /
+// create-bulk.service.ts / reset-password.service.ts) — it's handed back
+// here too, once, so the admin doing this can see and copy it immediately
+// rather than wait on the email, and so there's still a way to get it to
+// them if `emailQueued` comes back false (send failed).
 export interface TemporaryPassword {
   email: string;
   temporaryPassword: string;
+  emailQueued: boolean;
 }

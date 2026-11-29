@@ -52,6 +52,12 @@ const contentIn = keyframes`
 export const StyledContent = styled(SelectPrimitive.Content)`
   position: relative;
   z-index: ${({ theme }) => theme.zIndex.modal};
+  width: var(--radix-select-trigger-width);
+  /* Without a cap this grows to fit its longest item on one line — fine on
+     desktop, but a long option (a judging question, say) runs the popover
+     straight off the edge of a phone screen. Items wrap instead (see
+     StyledItem), so this only needs to keep the box itself on-screen. */
+  max-width: min(var(--radix-select-content-available-width, 100vw), 420px);
   max-height: 18rem;
   overflow: hidden;
   border-radius: ${({ theme }) => theme.radii.md};
@@ -69,10 +75,13 @@ export const StyledViewport = styled(SelectPrimitive.Viewport)`
 export const StyledItem = styled(SelectPrimitive.Item)`
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   border-radius: ${({ theme }) => theme.radii.sm};
   padding: 0.5rem 0.75rem 0.5rem 2rem;
   font-size: 0.9375rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
   user-select: none;
   outline: none;
@@ -90,6 +99,7 @@ export const StyledItem = styled(SelectPrimitive.Item)`
 
 export const StyledItemIndicator = styled(SelectPrimitive.ItemIndicator)`
   position: absolute;
+  top: 0.6rem;
   left: 0.6rem;
   display: inline-flex;
   align-items: center;

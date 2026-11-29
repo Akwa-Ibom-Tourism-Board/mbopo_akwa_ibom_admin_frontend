@@ -36,12 +36,13 @@ const Secret = styled.div`
   }
 `;
 
-const Sent = styled.p`
+const Sent = styled.p<{ $failed?: boolean }>`
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
-  color: ${({ theme }) => theme.colors.primary.DEFAULT};
+  color: ${({ theme, $failed }) =>
+    $failed ? theme.colors.destructive.DEFAULT : theme.colors.primary.DEFAULT};
   font-size: 0.875rem;
   font-weight: 600;
 `;
@@ -75,6 +76,7 @@ export function ResetPasswordDialog({
   const [shown, setShown] = useState<{
     email: string;
     password: string;
+    emailQueued: boolean;
   } | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -102,8 +104,8 @@ export function ResetPasswordDialog({
   const generate = () =>
     user &&
     reset.mutate(user.id, {
-      onSuccess: ({ email, temporaryPassword }) =>
-        setShown({ email, password: temporaryPassword }),
+      onSuccess: ({ email, temporaryPassword, emailQueued }) =>
+        setShown({ email, password: temporaryPassword, emailQueued }),
       onError: (e) => {
         toast.error(e.message);
         onClose();
@@ -122,12 +124,14 @@ export function ResetPasswordDialog({
           <DialogHeader>
             <DialogTitle>New temporary password</DialogTitle>
             <DialogDescription>
-              Copy this now and give it to {user?.firstName} yourself — it
-              is not emailed to them.
+              {shown.emailQueued
+                ? `It's also been emailed to ${user?.firstName}, but you can copy it below too in case that's slow to arrive.`
+                : `Couldn't email this to ${user?.firstName} — copy it now and pass it on yourself.`}
             </DialogDescription>
           </DialogHeader>
-          <Sent>
-            <MailCheck size={16} /> For {shown.email}
+          <Sent $failed={!shown.emailQueued}>
+            <MailCheck size={16} />
+            {shown.emailQueued ? "Emailed to" : "Email failed —"} {shown.email}
           </Sent>
           <Secret>
             <code aria-label="Temporary password">{shown.password}</code>
@@ -168,7 +172,7 @@ export function ResetPasswordDialog({
           <DialogTitle>Reset this password?</DialogTitle>
           <DialogDescription>
             {user
-              ? `A new temporary password will be generated for ${user.email}. You'll see it once on the next screen — it is not emailed, so copy it and pass it on yourself. The old password stops working.`
+              ? `A new temporary password will be generated and emailed to ${user.email}. You'll also see it once on the next screen, in case you need to pass it on yourself. The old password stops working.`
               : ""}
           </DialogDescription>
         </DialogHeader>
