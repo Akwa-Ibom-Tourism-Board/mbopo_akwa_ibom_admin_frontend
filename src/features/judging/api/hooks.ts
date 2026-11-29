@@ -10,6 +10,7 @@ import {
   getMyScores,
   getResultsStandings,
   reopenStage,
+  resetStage,
   saveScore,
   submitResults,
   submitResultsAndClose,
@@ -113,4 +114,9 @@ export const useResultsStandings = (phase: PhaseId, enabled: boolean) =>
 export function useReopenStage() {
   const invalidate = useInvalidateJudging();
   return useMutation({ mutationFn: reopenStage, onSuccess: invalidate });
+}
+
+export function useResetStage() {
+  const invalidate = useInvalidateJudging();
+  return useMutation({ mutationFn: resetStage, onSuccess: invalidate });
 }

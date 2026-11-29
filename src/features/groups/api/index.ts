@@ -47,7 +47,10 @@ export async function removeGroupJudge(
 export async function addGroupCandidates(
   id: string,
   applicationIds: string[],
-): Promise<{ added: number }> {
+): Promise<{
+  added: number;
+  blocked: { id: string; name: string; groupName: string }[];
+}> {
   return request(`/admin/groups/${id}/candidates`, {
     method: "POST",
     body: JSON.stringify({ applicationIds }),

@@ -1,7 +1,13 @@
 import { request } from "@/lib/http";
 import type { Candidate } from "@/features/candidates/types";
 import type { PhaseId } from "@/lib/phases";
-import type { FinalizeStatus, Judge, LeaderboardEntry, Score, StageConfig } from "../types";
+import type {
+  FinalizeStatus,
+  Judge,
+  LeaderboardEntry,
+  Score,
+  StageConfig,
+} from "../types";
 
 export async function getStages(): Promise<StageConfig[]> {
   return request<StageConfig[]>("/admin/judging/stages");
@@ -46,11 +52,15 @@ export async function getMyScores(
   if (filter.candidateId) params.set("applicationId", filter.candidateId);
   if (filter.phase) params.set("phase", filter.phase);
   const query = params.toString();
-  const scores = await request<BackendScore[]>(`/admin/judging/my-scores${query ? `?${query}` : ""}`);
+  const scores = await request<BackendScore[]>(
+    `/admin/judging/my-scores${query ? `?${query}` : ""}`,
+  );
   return scores.map(fromBackendScore);
 }
 
-export async function saveScore(input: Omit<Score, "updatedAt">): Promise<Score> {
+export async function saveScore(
+  input: Omit<Score, "updatedAt">,
+): Promise<Score> {
   const saved = await request<BackendScore>("/admin/judging/scores", {
     method: "POST",
     body: JSON.stringify({
@@ -65,7 +75,10 @@ export async function saveScore(input: Omit<Score, "updatedAt">): Promise<Score>
   return fromBackendScore(saved);
 }
 
-export async function disqualifyCandidates(ids: string[], reason: string): Promise<Candidate[]> {
+export async function disqualifyCandidates(
+  ids: string[],
+  reason: string,
+): Promise<Candidate[]> {
   const result = await request<{ contestants: Candidate[] } | Candidate[]>(
     "/admin/judging/disqualify",
     { method: "POST", body: JSON.stringify({ applicationIds: ids, reason }) },
@@ -81,15 +94,25 @@ interface BackendLeaderboardEntry {
   average: number | null;
 }
 
-export async function getLeaderboard(phase: PhaseId): Promise<LeaderboardEntry[]> {
-  return request<BackendLeaderboardEntry[]>(`/admin/judging/leaderboard/${phase}`);
+export async function getLeaderboard(
+  phase: PhaseId,
+): Promise<LeaderboardEntry[]> {
+  return request<BackendLeaderboardEntry[]>(
+    `/admin/judging/leaderboard/${phase}`,
+  );
 }
 
-export async function getResultsStandings(phase: PhaseId): Promise<LeaderboardEntry[]> {
-  return request<BackendLeaderboardEntry[]>(`/admin/judging/results-standings/${phase}`);
+export async function getResultsStandings(
+  phase: PhaseId,
+): Promise<LeaderboardEntry[]> {
+  return request<BackendLeaderboardEntry[]>(
+    `/admin/judging/results-standings/${phase}`,
+  );
 }
 
-export async function getFinalizeStatus(phase: PhaseId): Promise<FinalizeStatus> {
+export async function getFinalizeStatus(
+  phase: PhaseId,
+): Promise<FinalizeStatus> {
   return request<FinalizeStatus>(`/admin/judging/finalize-status/${phase}`);
 }
 
@@ -98,7 +121,10 @@ export interface SubmitResultsResult {
   eliminated: number;
 }
 
-export async function submitResults(phase: PhaseId, passedIds: string[]): Promise<SubmitResultsResult> {
+export async function submitResults(
+  phase: PhaseId,
+  passedIds: string[],
+): Promise<SubmitResultsResult> {
   return request<SubmitResultsResult>(`/admin/judging/results/${phase}`, {
     method: "POST",
     body: JSON.stringify({ passedIds }),
@@ -109,16 +135,31 @@ export async function submitResultsAndClose(
   phase: PhaseId,
   passedIds: string[],
 ): Promise<SubmitResultsResult> {
-  return request<SubmitResultsResult>(`/admin/judging/results/${phase}/and-close`, {
-    method: "POST",
-    body: JSON.stringify({ passedIds }),
-  });
+  return request<SubmitResultsResult>(
+    `/admin/judging/results/${phase}/and-close`,
+    {
+      method: "POST",
+      body: JSON.stringify({ passedIds }),
+    },
+  );
 }
 
 export async function closeStage(phase: PhaseId): Promise<void> {
   await request(`/admin/stages/${phase}/close`, { method: "POST" });
 }
 
-export async function reopenStage(phase: PhaseId): Promise<{ wiped: PhaseId[] }> {
-  return request<{ wiped: PhaseId[] }>(`/admin/stages/${phase}/reopen`, { method: "POST" });
+export async function reopenStage(
+  phase: PhaseId,
+): Promise<{ wiped: PhaseId[] }> {
+  return request<{ wiped: PhaseId[] }>(`/admin/stages/${phase}/reopen`, {
+    method: "POST",
+  });
+}
+
+export async function resetStage(
+  phase: PhaseId,
+): Promise<{ reset: PhaseId[] }> {
+  return request<{ reset: PhaseId[] }>(`/admin/stages/${phase}/reset`, {
+    method: "POST",
+  });
 }

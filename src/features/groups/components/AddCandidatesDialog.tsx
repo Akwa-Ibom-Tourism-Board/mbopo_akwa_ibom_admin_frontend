@@ -56,7 +56,12 @@ export function AddCandidatesDialog({
   });
 
   const excluded = new Set(currentApplicationIds);
-  const rows = (data?.contestants ?? []).filter((c) => !excluded.has(c.id));
+  // A contestant already sitting in some group (this one or another) isn't
+  // offered here — a group is a one-time judging-panel assignment, not a
+  // per-stage roster, so they can't be picked up by a second one.
+  const rows = (data?.contestants ?? []).filter(
+    (c) => !excluded.has(c.id) && !c.groupId,
+  );
   const totalPages = data?.meta.totalPages ?? 1;
 
   return (
@@ -66,7 +71,8 @@ export function AddCandidatesDialog({
           <DialogTitle>Add contestants to this group</DialogTitle>
           <DialogDescription>
             Search and tick who belongs in this group, then add them. Anyone
-            already in this group is left out of the list below.
+            already in this group — or any other group — is left out of the list
+            below.
           </DialogDescription>
         </DialogHeader>
 
@@ -97,10 +103,19 @@ export function AddCandidatesDialog({
                 addCandidates.mutate(
                   selected.map((c) => c.id),
                   {
-                    onSuccess: ({ added }) => {
-                      toast.success(
-                        `${added} contestant${added === 1 ? "" : "s"} added`,
-                      );
+                    onSuccess: ({ added, blocked }) => {
+                      if (added) {
+                        toast.success(
+                          `${added} contestant${added === 1 ? "" : "s"} added`,
+                        );
+                      }
+                      if (blocked.length) {
+                        toast.error(
+                          `${blocked.length} already belong to another group: ${blocked
+                            .map((b) => `${b.name} (${b.groupName})`)
+                            .join(", ")}`,
+                        );
+                      }
                       clear();
                     },
                     onError: (error) =>

@@ -25,7 +25,10 @@ export function participantsOf(
     else if (ci === idx) {
       out.push({
         candidate: c,
-        outcome: c.candidateStatus === "active" ? "competing" : (c.candidateStatus ?? "competing"),
+        outcome:
+          c.candidateStatus === "active"
+            ? "competing"
+            : (c.candidateStatus ?? "competing"),
       });
     } else if (ci === idx - 1 && c.candidateStatus === "advanced") {
       out.push({ candidate: c, outcome: "incoming" });

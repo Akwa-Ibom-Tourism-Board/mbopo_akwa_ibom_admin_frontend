@@ -1,6 +1,6 @@
 import { useState } from "react";
 import styled from "styled-components";
-import { DoorOpen, Lock, RotateCcw } from "lucide-react";
+import { DoorOpen, Eraser, Lock, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui";
 import { ConfirmDialog } from "@/shared/components";
@@ -13,7 +13,7 @@ import {
 } from "@/lib/phases";
 import { useCan } from "@/lib/rbac";
 import { useAuth } from "@/features/auth";
-import { useReopenStage } from "@/features/judging/api/hooks";
+import { useReopenStage, useResetStage } from "@/features/judging/api/hooks";
 import { useOpenPhase } from "../api/hooks";
 import type { PhaseActor, PhaseState } from "../types";
 import { PhaseStatusBadge } from "./PhaseStatusBadge";
@@ -90,8 +90,10 @@ export function StageHeader({
   const can = useCan();
   const open = useOpenPhase();
   const reopen = useReopenStage();
+  const reset = useResetStage();
   const { role } = useAuth();
   const [reopenConfirm, setReopenConfirm] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const prev = prevPhaseId(phaseId);
   const canOpenNow = state.status === "pending" && prevClosed;
@@ -169,6 +171,11 @@ export function StageHeader({
           Only an Admin can open a stage.
         </Hint>
       )}
+      {state.status !== "pending" && can("stages.reset") && (
+        <Button variant="destructive" onClick={() => setResetConfirm(true)}>
+          <Eraser size={16} /> Reset {getPhaseDef(phaseId).label}
+        </Button>
+      )}
 
       <ConfirmDialog
         open={confirm}
@@ -225,6 +232,43 @@ export function StageHeader({
             onError: (e) => {
               toast.error(e.message);
               setReopenConfirm(false);
+            },
+          })
+        }
+      />
+      <ConfirmDialog
+        open={resetConfirm}
+        onOpenChange={setResetConfirm}
+        title={`Reset ${phaseTitle(phaseId)}?`}
+        description={
+          <>
+            Every score for this stage is wiped back to nothing, and it returns
+            to "not opened yet" — opening it again starts completely fresh, as
+            if it had never run.
+            {wipes.length > 0 && (
+              <strong style={{ display: "block", marginTop: 10 }}>
+                {wipes.map(phaseTitle).join(", ")} will also be erased and
+                {wipes.length === 1 ? " it goes" : " they go"} back to "not
+                opened yet".
+              </strong>
+            )}
+            <strong style={{ display: "block", marginTop: 10 }}>
+              This can't be undone.
+            </strong>
+          </>
+        }
+        confirmLabel="Reset stage"
+        destructive
+        loading={reset.isPending}
+        onConfirm={() =>
+          reset.mutate(phaseId, {
+            onSuccess: () => {
+              toast.success(`${phaseTitle(phaseId)} has been reset`);
+              setResetConfirm(false);
+            },
+            onError: (e) => {
+              toast.error(e.message);
+              setResetConfirm(false);
             },
           })
         }

@@ -7,5 +7,7 @@ export async function getPhaseStates(): Promise<PhaseState[]> {
 }
 
 export async function openPhase(id: PhaseId): Promise<{ moved: number }> {
-  return request<{ moved: number }>(`/admin/stages/${id}/open`, { method: "POST" });
+  return request<{ moved: number }>(`/admin/stages/${id}/open`, {
+    method: "POST",
+  });
 }

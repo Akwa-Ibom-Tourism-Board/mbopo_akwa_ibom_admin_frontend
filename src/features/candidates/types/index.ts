@@ -52,6 +52,12 @@ export interface Candidate {
   additionalPhotos: string[];
   additionalVideos: CandidateVideo[];
   voteCount: number;
+  // A contestant only ever sits in one judging-panel group for as long as
+  // they're competing (see backend Group.ts) — null until they're added to
+  // one. Only present on GET /admin/contestants (list), not the single-
+  // contestant fetch.
+  groupId?: string | null;
+  groupName?: string | null;
 
   // ── Details tier (candidates.viewDetails — Judge/Admin/Super Admin)
   stage?: CandidateStage | null;

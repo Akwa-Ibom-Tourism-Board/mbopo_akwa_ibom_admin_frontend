@@ -80,6 +80,11 @@ export type Capability =
   // Super Admin only: reopen ANY closed stage (everything after it is wiped).
   // Admin can only reopen the most recently closed one.
   | "stages.reopenAny"
+  // Super Admin only: wipe a stage's own scores back to null and leave it
+  // "not opened yet" — opening it again behaves exactly like the first
+  // time. More destructive than reopenAny (which keeps the stage's own
+  // scores), so it isn't bundled into that capability.
+  | "stages.reset"
   // Voting platform
   | "voting.pricing"
   | "voting.news"
@@ -152,6 +157,7 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
 
   "stages.open": ["super_admin", "admin"],
   "stages.reopenAny": ["super_admin"],
+  "stages.reset": ["super_admin"],
 
   "voting.pricing": ["super_admin", "admin"],
   "voting.news": ["super_admin", "admin", "media"],
