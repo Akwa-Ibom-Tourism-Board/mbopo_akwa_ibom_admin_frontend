@@ -41,8 +41,15 @@ export const BulkActions = styled.div`
 `;
 
 // Horizontal scroll on small screens rather than squashing columns.
-export const Scroll = styled.div`
+// Dimmed + non-interactive while a server page is mid-fetch, so clicking
+// Next visibly does something instead of silently keeping the old rows on
+// screen with no feedback (React Query's placeholderData intentionally
+// keeps them mounted — see ContestantsList/ApplicantsList's useQuery calls).
+export const Scroll = styled.div<{ $busy?: boolean }>`
   overflow-x: auto;
+  opacity: ${({ $busy }) => ($busy ? 0.5 : 1)};
+  pointer-events: ${({ $busy }) => ($busy ? "none" : "auto")};
+  transition: opacity ${({ theme }) => theme.transitions.fast};
 `;
 
 export const Table = styled.table`
@@ -105,7 +112,6 @@ export const CheckCell = styled.td`
   width: 44px;
   padding: 12px 0 12px 16px;
 `;
-
 
 export const Footer = styled.div`
   display: flex;

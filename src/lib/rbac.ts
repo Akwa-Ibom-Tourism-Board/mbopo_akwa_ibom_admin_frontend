@@ -25,6 +25,9 @@ export type Capability =
   // whether they ever finish. Customer Service can see but not manage.
   | "applicants.view"
   | "applicants.manage"
+  // Hard-deleting a participant account entirely — Super Admin only, unlike
+  // deactivate/reactivate (shared with Admin via "applicants.manage").
+  | "applicants.delete"
   // The unified Participants view (features/participants) — one detail page
   // reachable from the Candidates/Applicants/Contestants tabs alike. Gates
   // the sidebar entry and the /participants route; a Judge/Media viewer is
@@ -110,6 +113,7 @@ const ALL_ROLES: Role[] = [
 export const PERMISSIONS: Record<Capability, readonly Role[]> = {
   "applicants.view": ["super_admin", "admin", "customer_service"],
   "applicants.manage": ["super_admin", "admin"],
+  "applicants.delete": ["super_admin"],
 
   "participants.view": [
     "super_admin",

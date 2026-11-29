@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { Avatar, AvatarFallback } from "@/shared/ui";
@@ -97,10 +98,12 @@ export function ApplicantTable({
   applicants,
   isLoading,
   server,
+  bulkActions,
 }: {
   applicants: Applicant[] | undefined;
   isLoading: boolean;
   server?: ServerPagination;
+  bulkActions?: (selected: Applicant[], clear: () => void) => ReactNode;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -111,6 +114,7 @@ export function ApplicantTable({
       getRowId={(a) => a.id}
       isLoading={isLoading}
       server={server}
+      bulkActions={bulkActions}
       searchText={(a) =>
         `${a.firstName} ${a.lastName} ${a.email} ${a.phoneNumber}`
       }

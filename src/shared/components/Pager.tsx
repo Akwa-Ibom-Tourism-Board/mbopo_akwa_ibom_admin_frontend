@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { Spinner } from "@/shared/ui";
 
 const Bar = styled.div`
   display: flex;
@@ -86,17 +87,25 @@ export function Pager({
     <Bar>
       <Range>
         Showing {from}–{to} of {total}
-        {isFetching && " · updating…"}
+        {isFetching && (
+          <>
+            {" "}
+            <Spinner size={12} />
+          </>
+        )}
       </Range>
       <Controls>
-        <PageButton disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        <PageButton
+          disabled={page <= 1 || isFetching}
+          onClick={() => onChange(page - 1)}
+        >
           Previous
         </PageButton>
         <PageLabel>
           Page {page} of {totalPages}
         </PageLabel>
         <PageButton
-          disabled={page >= totalPages}
+          disabled={page >= totalPages || isFetching}
           onClick={() => onChange(page + 1)}
         >
           Next

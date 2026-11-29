@@ -5,6 +5,7 @@ import type { PhaseId } from "@/lib/phases";
 import { useCandidates } from "@/features/candidates/api/hooks";
 import { CandidateTable, ALL } from "./CandidateTable";
 import { MediaCandidateTable } from "./MediaCandidateTable";
+import { BulkParticipantActions } from "@/features/participants/components/BulkParticipantActions";
 import type { CandidateStatus } from "../types";
 
 // A real page size now that DataTable actually paginates server-side (see
@@ -97,6 +98,13 @@ export function ContestantsList() {
       }
       lga={lga}
       onLgaChange={(v) => update({ lga: v, district: ALL }, true)}
+      bulkActions={(selected, clear) => (
+        <BulkParticipantActions
+          ids={selected.map((c) => c.applicantId)}
+          names={selected.map((c) => c.name)}
+          clear={clear}
+        />
+      )}
     />
   );
 }

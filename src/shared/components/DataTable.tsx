@@ -239,7 +239,7 @@ export function DataTable<T>({
         </BulkBar>
       )}
 
-      <Scroll>
+      <Scroll $busy={isServer && server.isFetching}>
         <Table>
           <thead>
             <tr>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import {
@@ -125,6 +126,7 @@ export function CandidateTable({
   onDistrictChange,
   lga,
   onLgaChange,
+  bulkActions,
 }: {
   candidates: Candidate[] | undefined;
   isLoading: boolean;
@@ -137,6 +139,7 @@ export function CandidateTable({
   onDistrictChange: (v: string) => void;
   lga: string;
   onLgaChange: (v: string) => void;
+  bulkActions?: (selected: Candidate[], clear: () => void) => ReactNode;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -147,6 +150,7 @@ export function CandidateTable({
       rows={candidates}
       getRowId={(c) => c.id}
       isLoading={isLoading}
+      bulkActions={bulkActions}
       server={server}
       searchPlaceholder="Search by name, email, LGA or phone"
       onRowClick={(c) =>

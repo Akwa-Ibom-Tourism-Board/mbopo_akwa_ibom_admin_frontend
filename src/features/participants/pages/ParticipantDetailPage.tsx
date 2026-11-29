@@ -2,16 +2,20 @@ import { useMemo, useState } from "react";
 import {
   Link,
   useLocation,
+  useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
 import styled from "styled-components";
 import {
   ArrowLeft,
+  Ban,
   Mail,
   Pencil,
+  RotateCcw,
   SearchX,
   Send,
+  Trash2,
   UploadCloud,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,7 +34,11 @@ import { media } from "@/theme";
 import { useParticipant } from "../api/hooks";
 import { participantKind } from "../types";
 import { MessageParticipantDialog } from "../components/MessageParticipantDialog";
-import { useSubmitForApplicant } from "@/features/applicants/api/hooks";
+import {
+  useDeleteApplicant,
+  useSetApplicantActive,
+  useSubmitForApplicant,
+} from "@/features/applicants/api/hooks";
 import { ActivityTab } from "@/features/candidates/components/ActivityTab";
 import { ApplicationTab } from "@/features/candidates/components/ApplicationTab";
 import { EditSectionDialog } from "@/features/candidates/components/EditSectionDialog";
@@ -137,6 +145,7 @@ const ALL_TABS: TabItem<TabId>[] = [
 export function ParticipantDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { data: c, isLoading } = useParticipant(id);
   const can = useCan();
   const [params, setParams] = useSearchParams();
@@ -146,7 +155,11 @@ export function ParticipantDetailPage() {
   const [messaging, setMessaging] = useState(false);
   const [confirmingSubmit, setConfirmingSubmit] = useState(false);
   const [skipChecks, setSkipChecks] = useState(false);
+  const [confirmingActive, setConfirmingActive] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const submitForApplicant = useSubmitForApplicant(id ?? "");
+  const setActive = useSetApplicantActive();
+  const deleteApplicant = useDeleteApplicant();
 
   const isSubmitted = c?.status === "submitted";
   // Documents exist as soon as registration uploads them (well before
@@ -161,6 +174,10 @@ export function ParticipantDetailPage() {
   // themselves — only makes sense for a draft that's actually started.
   const canSubmitForApplicant =
     can("applicants.manage") && hasApplication && !isSubmitted;
+  // Deactivate/reactivate: Admin + Super Admin. Hard delete: Super Admin
+  // only — see admin/applicants' rbac split on the backend.
+  const canDeactivate = can("applicants.manage");
+  const canDelete = can("applicants.delete");
 
   const tabs = useMemo(
     () =>
@@ -266,6 +283,34 @@ export function ParticipantDetailPage() {
               <Mail size={14} /> Message
             </Button>
           )}
+          {canDeactivate && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setConfirmingActive(true)}
+            >
+              {c.active ? (
+                <>
+                  <Ban size={14} /> Deactivate
+                </>
+              ) : (
+                <>
+                  <RotateCcw size={14} /> Reactivate
+                </>
+              )}
+            </Button>
+          )}
+          {canDelete && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => setConfirmingDelete(true)}
+            >
+              <Trash2 size={14} /> Delete
+            </Button>
+          )}
         </div>
       </div>
 
@@ -288,6 +333,7 @@ export function ParticipantDetailPage() {
             )}
             {c.lga && <Badge>{c.lga}</Badge>}
             {c.senatorialDistrict && <Badge>{c.senatorialDistrict}</Badge>}
+            {!c.active && <Badge $tone="danger">Account disabled</Badge>}
           </Badges>
           {c.candidateStatus === "eliminated" && (
             <p style={{ margin: "12px 0 0", fontSize: "0.875rem" }}>
@@ -358,6 +404,71 @@ export function ParticipantDetailPage() {
             </span>
           </SkipChecksLabel>
         </ConfirmDialog>
+      )}
+
+      {canDeactivate && (
+        <ConfirmDialog
+          open={confirmingActive}
+          onOpenChange={setConfirmingActive}
+          title={
+            c.active ? "Deactivate this account?" : "Reactivate this account?"
+          }
+          description={
+            c.active
+              ? `${c.name} will no longer be able to log in. Their application and data are kept as-is, and this can be undone at any time.`
+              : `${c.name} will be able to log in again.`
+          }
+          destructive={c.active}
+          confirmLabel={c.active ? "Deactivate" : "Reactivate"}
+          loading={setActive.isPending}
+          onConfirm={() =>
+            setActive.mutate(
+              { id: c.applicantId, active: !c.active },
+              {
+                onSuccess: () => {
+                  toast.success(
+                    c.active ? "Account deactivated" : "Account reactivated",
+                  );
+                  setConfirmingActive(false);
+                },
+                onError: (error) =>
+                  toast.error(
+                    friendlyMessage(
+                      error,
+                      "Couldn't update this account — try again.",
+                    ),
+                  ),
+              },
+            )
+          }
+        />
+      )}
+
+      {canDelete && (
+        <ConfirmDialog
+          open={confirmingDelete}
+          onOpenChange={setConfirmingDelete}
+          title="Delete this participant?"
+          description={`${c.name}'s account, application and documents will be permanently deleted. This can't be undone. If they have judging scores on record, delete a judged candidate by deactivating instead.`}
+          destructive
+          confirmLabel="Delete"
+          loading={deleteApplicant.isPending}
+          onConfirm={() =>
+            deleteApplicant.mutate(c.applicantId, {
+              onSuccess: () => {
+                toast.success(`${c.name} was deleted.`);
+                navigate(backTo);
+              },
+              onError: (error) =>
+                toast.error(
+                  friendlyMessage(
+                    error,
+                    "Couldn't delete this participant — try again.",
+                  ),
+                ),
+            })
+          }
+        />
       )}
 
       <Tabs

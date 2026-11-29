@@ -5,6 +5,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  bulkDeleteApplicants,
+  bulkSetApplicantsActive,
   deleteApplicant,
   getApplicant,
   getApplicants,
@@ -35,12 +37,29 @@ export const useApplicant = (id: string | undefined) =>
     enabled: !!id,
   });
 
+// Shared by every mutation below — deactivating/deleting a participant can
+// affect any of the three Participants tabs (same underlying User) plus
+// their own detail page and the shared counts, not just the Applicants list.
+function invalidateParticipants(
+  qc: ReturnType<typeof useQueryClient>,
+  id?: string,
+) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: applicantKeys.all }),
+    qc.invalidateQueries({ queryKey: candidateKeys.all }),
+    qc.invalidateQueries({ queryKey: participantKeys.counts() }),
+    ...(id
+      ? [qc.invalidateQueries({ queryKey: participantKeys.detail(id) })]
+      : []),
+  ]);
+}
+
 export function useSetApplicantActive() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) =>
       setApplicantActive(id, active),
-    onSuccess: () => qc.invalidateQueries({ queryKey: applicantKeys.all }),
+    onSuccess: (_data, { id }) => invalidateParticipants(qc, id),
   });
 }
 
@@ -48,7 +67,24 @@ export function useDeleteApplicant() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteApplicant(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: applicantKeys.all }),
+    onSuccess: (_data, id) => invalidateParticipants(qc, id),
+  });
+}
+
+export function useBulkSetApplicantsActive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ ids, active }: { ids: string[]; active: boolean }) =>
+      bulkSetApplicantsActive(ids, active),
+    onSuccess: () => invalidateParticipants(qc),
+  });
+}
+
+export function useBulkDeleteApplicants() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => bulkDeleteApplicants(ids),
+    onSuccess: () => invalidateParticipants(qc),
   });
 }
 

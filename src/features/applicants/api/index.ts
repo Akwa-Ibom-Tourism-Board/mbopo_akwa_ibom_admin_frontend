@@ -38,6 +38,30 @@ export async function deleteApplicant(id: string): Promise<void> {
   await request(`/admin/applicants/${id}`, { method: "DELETE" });
 }
 
+export async function bulkSetApplicantsActive(
+  ids: string[],
+  active: boolean,
+): Promise<{ updated: number }> {
+  return request(`/admin/applicants/bulk-active`, {
+    method: "POST",
+    body: JSON.stringify({ ids, active }),
+  });
+}
+
+export interface BulkDeleteResult {
+  deleted: number;
+  blocked: { id: string; name: string }[];
+}
+
+export async function bulkDeleteApplicants(
+  ids: string[],
+): Promise<BulkDeleteResult> {
+  return request(`/admin/applicants/bulk-delete`, {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+  });
+}
+
 // Submits this applicant's draft on their behalf — same completeness
 // check, reference code and confirmation email as a normal self-service
 // submission (see the backend's submit-for-applicant.service.ts). Throws

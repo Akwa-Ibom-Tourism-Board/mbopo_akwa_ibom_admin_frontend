@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   getCandidate,
   getCandidateEvents,
@@ -25,6 +30,7 @@ export const useCandidates = (query: CandidateListQuery = {}) =>
   useQuery({
     queryKey: candidateKeys.list(query),
     queryFn: () => getCandidates(query),
+    placeholderData: keepPreviousData,
   });
 
 export const useCandidateStats = () =>

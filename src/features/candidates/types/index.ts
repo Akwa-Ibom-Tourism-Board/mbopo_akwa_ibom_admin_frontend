@@ -38,6 +38,10 @@ export interface Candidate {
   id: string;
   applicantId: string;
   name: string;
+  // A disabled account can't log in — see admin/applicants' deactivate
+  // action, available from the unified participant detail page and the
+  // Candidates/Applicants/Contestants list tabs alike.
+  active: boolean;
   photo: string | null;
   lga: Lga | null;
   senatorialDistrict?: SenatorialDistrict;

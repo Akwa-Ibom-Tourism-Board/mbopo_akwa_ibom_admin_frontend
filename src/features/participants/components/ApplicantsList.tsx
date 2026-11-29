@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import type { ApplicantFilterStatus } from "@/features/applicants/types";
 import { useApplicants } from "@/features/applicants/api/hooks";
 import { ApplicantTable } from "@/features/applicants/components/ApplicantTable";
+import { BulkParticipantActions } from "./BulkParticipantActions";
 
 // A real page size now that DataTable actually paginates server-side (see
 // shared/components/DataTable.tsx) — not a "load everything up front" limit.
@@ -65,6 +66,15 @@ export function ApplicantsList({ status }: { status?: ApplicantFilterStatus }) {
           );
         },
       }}
+      bulkActions={(selected, clear) => (
+        <BulkParticipantActions
+          ids={selected.map((a) => a.id)}
+          names={selected.map(
+            (a) => `${a.firstName ?? ""} ${a.lastName ?? ""}`.trim() || a.email,
+          )}
+          clear={clear}
+        />
+      )}
     />
   );
 }
