@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useCan } from "@/lib/rbac";
 import type { PhaseId } from "@/lib/phases";
 import { useCandidates } from "@/features/candidates/api/hooks";
@@ -12,12 +13,35 @@ const PAGE_SIZE = 20;
 
 export function ContestantsList() {
   const can = useCan();
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [phase, setPhase] = useState<PhaseId | typeof ALL>(ALL);
-  const [status, setStatus] = useState<CandidateStatus | typeof ALL>(ALL);
-  const [district, setDistrict] = useState<string>(ALL);
-  const [lga, setLga] = useState<string>(ALL);
+  // Kept in the URL (not useState) so the exact page/search/filters survive
+  // a visit to a contestant's detail page and back — a plain remount would
+  // otherwise reset everything to page 1 with no filters.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = Number(searchParams.get("page")) || 1;
+  const search = searchParams.get("q") ?? "";
+  const phase = (searchParams.get("phase") as PhaseId | null) ?? ALL;
+  const status = (searchParams.get("status") as CandidateStatus | null) ?? ALL;
+  const district = searchParams.get("district") ?? ALL;
+  const lga = searchParams.get("lga") ?? ALL;
+
+  const update = (
+    patch: Record<string, string | typeof ALL>,
+    resetPage = false,
+  ) =>
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(patch)) {
+          if (!value || value === ALL) params.delete(key);
+          else params.set(key, value);
+        }
+        if (resetPage) params.set("page", "1");
+        return params;
+      },
+      { replace: true },
+    );
+
+  const setPage = (next: number) => update({ page: String(next) });
 
   const { data, isLoading, isFetching } = useCandidates({
     page,
@@ -33,6 +57,7 @@ export function ContestantsList() {
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, totalPages]);
 
   const server = {
@@ -42,10 +67,7 @@ export function ContestantsList() {
     limit: PAGE_SIZE,
     onPageChange: setPage,
     isFetching,
-    onSearchChange: (term: string) => {
-      setSearch(term);
-      setPage(1); // a new search must go back to page 1
-    },
+    onSearchChange: (term: string) => update({ q: term }, true),
   };
 
   if (!can("candidates.viewDetails")) {
@@ -64,29 +86,17 @@ export function ContestantsList() {
       isLoading={isLoading}
       server={server}
       phase={phase}
-      onPhaseChange={(v) => {
-        setPhase(v);
-        setPage(1);
-      }}
+      onPhaseChange={(v) => update({ phase: v }, true)}
       status={status}
-      onStatusChange={(v) => {
-        setStatus(v);
-        setPage(1);
-      }}
+      onStatusChange={(v) => update({ status: v }, true)}
       district={district}
-      onDistrictChange={(v) => {
+      onDistrictChange={(v) =>
         // Mutually exclusive on the backend (LGA wins if both are set) —
         // clear the other so the two dropdowns never silently disagree.
-        setDistrict(v);
-        setLga(ALL);
-        setPage(1);
-      }}
+        update({ district: v, lga: ALL }, true)
+      }
       lga={lga}
-      onLgaChange={(v) => {
-        setLga(v);
-        setDistrict(ALL);
-        setPage(1);
-      }}
+      onLgaChange={(v) => update({ lga: v, district: ALL }, true)}
     />
   );
 }

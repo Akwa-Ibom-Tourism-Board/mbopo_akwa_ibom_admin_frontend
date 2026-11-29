@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Badge,
   DataTable,
@@ -42,6 +42,7 @@ export function MediaCandidateTable({
   server?: ServerPagination;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   return (
     <DataTable
       columns={columns}
@@ -51,7 +52,11 @@ export function MediaCandidateTable({
       server={server}
       searchText={server ? undefined : (c) => c.name}
       searchPlaceholder="Search by name"
-      onRowClick={(c) => navigate(`/participants/${c.applicantId}`)}
+      onRowClick={(c) =>
+        navigate(`/participants/${c.applicantId}`, {
+          state: { from: location.pathname + location.search },
+        })
+      }
       emptyMessage="No candidates match."
     />
   );

@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { Avatar, AvatarFallback } from "@/shared/ui";
 import {
@@ -103,6 +103,7 @@ export function ApplicantTable({
   server?: ServerPagination;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   return (
     <DataTable
       columns={columns}
@@ -114,7 +115,11 @@ export function ApplicantTable({
         `${a.firstName} ${a.lastName} ${a.email} ${a.phoneNumber}`
       }
       searchPlaceholder="Search by name, email or phone"
-      onRowClick={(a) => navigate(`/participants/${a.id}`)}
+      onRowClick={(a) =>
+        navigate(`/participants/${a.id}`, {
+          state: { from: location.pathname + location.search },
+        })
+      }
       emptyMessage="No applicants yet."
     />
   );

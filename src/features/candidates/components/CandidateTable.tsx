@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import {
   Avatar,
@@ -139,6 +139,7 @@ export function CandidateTable({
   onLgaChange: (v: string) => void;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <DataTable
@@ -148,7 +149,11 @@ export function CandidateTable({
       isLoading={isLoading}
       server={server}
       searchPlaceholder="Search by name, email, LGA or phone"
-      onRowClick={(c) => navigate(`/participants/${c.applicantId}`)}
+      onRowClick={(c) =>
+        navigate(`/participants/${c.applicantId}`, {
+          state: { from: location.pathname + location.search },
+        })
+      }
       emptyMessage="No candidates match these filters."
       filters={
         <>

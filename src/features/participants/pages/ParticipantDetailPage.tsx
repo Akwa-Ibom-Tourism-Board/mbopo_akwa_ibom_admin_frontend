@@ -1,5 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import styled from "styled-components";
 import {
   ArrowLeft,
@@ -131,6 +136,7 @@ const ALL_TABS: TabItem<TabId>[] = [
 
 export function ParticipantDetailPage() {
   const { id } = useParams();
+  const location = useLocation();
   const { data: c, isLoading } = useParticipant(id);
   const can = useCan();
   const [params, setParams] = useSearchParams();
@@ -172,23 +178,30 @@ export function ParticipantDetailPage() {
     [requested, tabs],
   );
 
-  // Where "back" goes — the tab this record actually belongs to, not just
-  // wherever the browser happened to come from.
-  const backTo = `/participants/${
-    c
-      ? {
-          candidate: "candidates",
-          applicant: "applicants",
-          contestant: "contestants",
-        }[participantKind(c.status)]
-      : "candidates"
-  }`;
+  // Where "back" goes. Prefer the exact list page+search the row was
+  // clicked from (so the page number and any filters/search are restored)
+  // — carried over as navigation state, not a URL param, so a bookmarked or
+  // shared link to this page still falls back cleanly. Only trust it if it
+  // actually points back into the participants list.
+  const cameFrom = (location.state as { from?: string } | null)?.from;
+  const backTo =
+    cameFrom && cameFrom.startsWith("/participants")
+      ? cameFrom
+      : `/participants/${
+          c
+            ? {
+                candidate: "candidates",
+                applicant: "applicants",
+                contestant: "contestants",
+              }[participantKind(c.status)]
+            : "candidates"
+        }`;
 
   if (isLoading) return <LoadingState />;
   if (!c) {
     return (
       <>
-        <Back to="/participants/candidates">
+        <Back to={backTo}>
           <ArrowLeft size={16} /> All participants
         </Back>
         <EmptyState
@@ -197,7 +210,7 @@ export function ParticipantDetailPage() {
           message="We couldn't find that participant."
           action={
             <Button asChild>
-              <Link to="/participants/candidates">Back to participants</Link>
+              <Link to={backTo}>Back to participants</Link>
             </Button>
           }
         />

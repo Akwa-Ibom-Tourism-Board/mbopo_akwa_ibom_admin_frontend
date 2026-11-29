@@ -2,11 +2,15 @@ import type { ReactNode } from "react";
 import styled from "styled-components";
 import { Lock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui";
+import { media } from "@/theme";
 
+// Below `sm`, a fixed label column squeezes long answers into a narrow strip
+// (see the mobile bug report) — stack label-over-value instead, and only
+// switch to the two-column layout once there's room for it.
 const Dl = styled.dl`
   display: grid;
-  grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);
-  gap: 10px 20px;
+  grid-template-columns: 1fr;
+  gap: 4px 20px;
   margin: 0;
   font-size: 0.875rem;
 
@@ -15,9 +19,18 @@ const Dl = styled.dl`
   }
 
   dd {
-    margin: 0;
+    margin: 0 0 10px;
     font-weight: 600;
     word-break: break-word;
+  }
+
+  ${media.sm} {
+    grid-template-columns: minmax(110px, max-content) minmax(0, 1fr);
+    gap: 10px 20px;
+
+    dd {
+      margin: 0;
+    }
   }
 `;
 
