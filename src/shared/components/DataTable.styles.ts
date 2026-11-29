@@ -21,6 +21,34 @@ export const Toolbar = styled.div`
   }
 `;
 
+// Phones: a tidy 2-up grid instead of one dropdown per line. Wider: the
+// original inline row, each filter keeping its own sizing.
+export const Filters = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 100%;
+
+  > * {
+    flex: none !important;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  @media (min-width: 768px) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    flex: 0 1 auto;
+
+    > * {
+      width: auto;
+      min-width: 150px !important;
+      flex: 0 1 190px !important;
+    }
+  }
+`;
+
 export const BulkBar = styled.div`
   display: flex;
   flex-wrap: wrap;

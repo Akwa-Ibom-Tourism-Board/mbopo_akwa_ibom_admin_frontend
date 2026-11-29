@@ -3,7 +3,14 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { toast } from "sonner";
 import { PageHeader, Tabs, type TabItem } from "@/shared/components";
-import { Button } from "@/shared/ui";
+import { ChevronDown, Download } from "lucide-react";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/ui";
 import { useCan } from "@/lib/rbac";
 import { friendlyMessage } from "@/lib/http";
 // import { useApplicants } from "@/features/applicants/api/hooks";
@@ -118,35 +125,40 @@ export function ParticipantsPage() {
         title="Participants"
         description={DESCRIPTIONS[activeTab]}
         actions={
-          <Actions>
-            {canCopyContacts && (
-              <Button variant="outline" onClick={() => setCopyOpen(true)}>
-                Contacts &amp; export
-              </Button>
-            )}
-            {canExportVins && activeTab === "contestants" && (
-              <>
-                <Button
-                  variant="outline"
-                  disabled={!!vinExportPending}
-                  onClick={() => void runVinExport("verified")}
-                >
-                  {vinExportPending === "verified"
-                    ? "Downloading…"
-                    : "Download verified VINs"}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={!!vinExportPending}
-                  onClick={() => void runVinExport("unverified")}
-                >
-                  {vinExportPending === "unverified"
-                    ? "Downloading…"
-                    : "Download unverified VINs"}
-                </Button>
-              </>
-            )}
-          </Actions>
+          (canCopyContacts || canExportVins) && (
+            <Actions>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" disabled={!!vinExportPending}>
+                    <Download size={16} />
+                    {vinExportPending ? "Downloading…" : "Export"}
+                    <ChevronDown size={14} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  {canCopyContacts && (
+                    <DropdownMenuItem onSelect={() => setCopyOpen(true)}>
+                      Contacts &amp; export
+                    </DropdownMenuItem>
+                  )}
+                  {canExportVins && activeTab === "contestants" && (
+                    <>
+                      <DropdownMenuItem
+                        onSelect={() => void runVinExport("verified")}
+                      >
+                        Download verified VINs
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => void runVinExport("unverified")}
+                      >
+                        Download unverified VINs
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </Actions>
+          )
         }
       />
       <Tabs

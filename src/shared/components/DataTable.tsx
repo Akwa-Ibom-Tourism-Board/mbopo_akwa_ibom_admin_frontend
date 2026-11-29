@@ -7,6 +7,7 @@ import {
   BulkActions,
   BulkBar,
   CheckCell,
+  Filters,
   Footer,
   Pager,
   Scroll,
@@ -228,7 +229,7 @@ export function DataTable<T>({
           ) : (
             <span />
           )}
-          {filters}
+          {filters && <Filters>{filters}</Filters>}
         </Toolbar>
       )}
 
