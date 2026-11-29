@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import { SearchX } from "lucide-react";
 import {
@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/shared/ui";
 import { EmptyState, PageHeader } from "@/shared/components";
+import { Pager } from "@/shared/components/Pager";
 import { useAuth } from "@/features/auth";
 import { useUsers } from "@/features/users";
 import { ALL_ROLES, ROLE_LABELS } from "@/lib/rbac";
@@ -94,33 +95,46 @@ const ListScroll = styled.div`
 // the data layer (the Super Admin's own trail is only ever visible to them).
 export function ActivityLogPage() {
   const { user } = useAuth();
-  const activity = useActivity();
   const users = useUsers();
   const [tab, setTab] = useState<"person" | "all">("person");
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [debounced, setDebounced] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [category, setCategory] = useState("all");
+  const [personPage, setPersonPage] = useState(1);
+  const [allPage, setAllPage] = useState(1);
 
-  const entries = useMemo(() => activity.data ?? [], [activity.data]);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(query.trim()), 300);
+    return () => clearTimeout(t);
+  }, [query]);
+  useEffect(() => setAllPage(1), [debounced, category]);
+  useEffect(() => setPersonPage(1), [selected, category]);
+
+  // Per-person counts/latest entry — independent of page and filters.
+  const summary = useActivity({ limit: 1 });
 
   const people = useMemo<Person[]>(() => {
+    const byActor = new Map(
+      (summary.data?.people ?? []).map((p) => [p.actorId, p]),
+    );
     const list = (users.data ?? []).map((u) => {
-      const mine = entries.filter((e) => e.actorId === u.id);
+      const s = byActor.get(u.id);
       return {
         id: u.id,
         name: `${u.firstName} ${u.lastName}`,
         role: u.role,
         active: u.active,
         isYou: u.id === user?.id,
-        last: mine[0],
-        count: mine.length,
+        last: s?.last ?? undefined,
+        count: s?.count ?? 0,
       };
     });
     return list.sort((a, b) =>
       (b.last?.at ?? "").localeCompare(a.last?.at ?? ""),
     );
-  }, [users.data, entries, user?.id]);
+  }, [users.data, summary.data, user?.id]);
 
   const q = query.trim().toLowerCase();
   const shown = people.filter(
@@ -130,17 +144,17 @@ export function ActivityLogPage() {
   );
   const current =
     people.find((p) => p.id === selected) ?? shown[0] ?? people[0] ?? null;
-  const personEntries = entries.filter(
-    (e) =>
-      e.actorId === current?.id &&
-      (category === "all" || e.category === category),
-  );
 
-  const allRows = entries.filter(
-    (e) =>
-      (category === "all" || e.category === category) &&
-      (!q || `${e.summary} ${e.actorName}`.toLowerCase().includes(q)),
+  const personActivity = useActivity(
+    { actorId: current?.id, category, page: personPage, limit: 20 },
+    tab === "person" && !!current,
   );
+  const allActivity = useActivity(
+    { category, search: debounced, page: allPage, limit: 25 },
+    tab === "all",
+  );
+  const personEntries = personActivity.data?.entries ?? [];
+  const allRows = allActivity.data?.entries ?? [];
 
   const categorySelect = (
     <Select value={category} onValueChange={setCategory}>
@@ -188,7 +202,7 @@ export function ActivityLogPage() {
         </Tab>
       </Tabs>
 
-      {activity.isLoading || users.isLoading ? (
+      {summary.isLoading || users.isLoading ? (
         <LoadingState />
       ) : tab === "person" ? (
         <Split>
@@ -252,7 +266,19 @@ export function ActivityLogPage() {
                   : "Pick someone from the list."}
               </p>
             ) : (
-              <PersonTimeline entries={personEntries} />
+              <>
+                <PersonTimeline entries={personEntries} />
+                {personActivity.data && (
+                  <Pager
+                    page={personPage}
+                    totalPages={personActivity.data.meta.totalPages}
+                    total={personActivity.data.meta.total}
+                    limit={personActivity.data.meta.limit}
+                    onChange={setPersonPage}
+                    isFetching={personActivity.isFetching}
+                  />
+                )}
+              </>
             )}
           </Panel>
         </Split>
@@ -275,14 +301,28 @@ export function ActivityLogPage() {
             />
             {categorySelect}
           </div>
-          {allRows.length === 0 ? (
+          {allActivity.isLoading ? (
+            <LoadingState />
+          ) : allRows.length === 0 ? (
             <EmptyState
               icon={<SearchX size={26} />}
               title="No activity matches"
               message="Try a different search or category."
             />
           ) : (
-            <ActivityFeed entries={allRows} />
+            <div>
+              <ActivityFeed entries={allRows} />
+              {allActivity.data && (
+                <Pager
+                  page={allPage}
+                  totalPages={allActivity.data.meta.totalPages}
+                  total={allActivity.data.meta.total}
+                  limit={allActivity.data.meta.limit}
+                  onChange={setAllPage}
+                  isFetching={allActivity.isFetching}
+                />
+              )}
+            </div>
           )}
         </>
       )}

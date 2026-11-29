@@ -1,9 +1,16 @@
 import { request } from "@/lib/http";
-import type { ActivityEntry } from "../types";
+import type { ActivityPage, ActivityQuery } from "../types";
 
 // Super Admin / Admin only (gated at the route via "activity.view"); a
 // Super Admin's own entries are already left out for an Admin viewer by
-// the backend (admin/helpers/activity.helpers.ts's visibleToViewer).
-export async function getActivity(): Promise<ActivityEntry[]> {
-  return request<ActivityEntry[]>("/admin/activity");
+// the backend.
+export async function getActivity(
+  query: ActivityQuery = {},
+): Promise<ActivityPage> {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== "" && v !== "all") params.set(k, String(v));
+  }
+  const qs = params.toString();
+  return request<ActivityPage>(`/admin/activity${qs ? `?${qs}` : ""}`);
 }

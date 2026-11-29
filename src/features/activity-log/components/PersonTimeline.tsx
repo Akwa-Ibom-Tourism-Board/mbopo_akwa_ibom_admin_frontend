@@ -2,12 +2,15 @@ import { useMemo } from "react";
 import styled from "styled-components";
 import { isToday, isYesterday, parseISO, format } from "date-fns";
 import {
+  Activity,
   Gavel,
   LifeBuoy,
   LogIn,
   Newspaper,
+  Settings,
   UserCog,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 import { formatRelative } from "@/lib/formatting";
@@ -20,6 +23,8 @@ const ICONS: Record<ActivityCategory, LucideIcon> = {
   candidates: Users,
   complaints: LifeBuoy,
   access: LogIn,
+  settings: Settings,
+  groups: UsersRound,
 };
 
 const Day = styled.h4`
@@ -91,7 +96,7 @@ export function PersonTimeline({ entries }: { entries: ActivityEntry[] }) {
           <Day>{g.label}</Day>
           <List>
             {g.items.map((e) => {
-              const Icon = ICONS[e.category];
+              const Icon = ICONS[e.category] ?? Activity;
               return (
                 <Item key={e.id}>
                   <Icon size={18} />

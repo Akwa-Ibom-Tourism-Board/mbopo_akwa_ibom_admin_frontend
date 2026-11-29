@@ -1,7 +1,16 @@
 import type { Role } from "@/lib/rbac";
 
+// Must match the backend's ActivityCategory (admin/activity/ActivityLog.ts)
+// exactly — an unknown category used to crash the tracker (no icon for it).
 export type ActivityCategory =
-  "users" | "judging" | "voting" | "candidates" | "complaints" | "access";
+  | "users"
+  | "judging"
+  | "voting"
+  | "candidates"
+  | "complaints"
+  | "access"
+  | "settings"
+  | "groups";
 
 export const ACTIVITY_CATEGORY_LABELS: Record<ActivityCategory, string> = {
   users: "Users",
@@ -10,6 +19,8 @@ export const ACTIVITY_CATEGORY_LABELS: Record<ActivityCategory, string> = {
   candidates: "Candidate profiles",
   complaints: "Messages",
   access: "Sign-ins",
+  settings: "Settings",
+  groups: "Judge groups",
 };
 
 export interface ActivityEntry {
@@ -21,4 +32,19 @@ export interface ActivityEntry {
   actorRole: Role | null;
   category: ActivityCategory;
   summary: string;
+}
+
+export interface ActivityPage {
+  entries: ActivityEntry[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+  // Per-person count + latest entry, across everything (not just this page).
+  people: { actorId: string; count: number; last: ActivityEntry | null }[];
+}
+
+export interface ActivityQuery {
+  page?: number;
+  limit?: number;
+  category?: string;
+  actorId?: string;
+  search?: string;
 }
