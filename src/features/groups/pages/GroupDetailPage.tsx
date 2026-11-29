@@ -16,6 +16,7 @@ import {
 } from "../api/hooks";
 import { AddJudgeDialog } from "../components/AddJudgeDialog";
 import { AddCandidatesDialog } from "../components/AddCandidatesDialog";
+import { fmtScore } from "@/features/judging/api/adminScores";
 
 const Back = styled(Link)`
   display: inline-flex;
@@ -119,6 +120,33 @@ const CardBody = styled.div`
   span {
     color: ${({ theme }) => theme.colors.muted.foreground};
     font-size: 0.75rem;
+  }
+`;
+
+const CandidateLink = styled(Link)`
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+`;
+
+const Score = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  line-height: 1.2;
+
+  strong {
+    font-size: 1.0625rem;
+  }
+
+  small {
+    color: ${({ theme }) => theme.colors.muted.foreground};
+    font-size: 0.6875rem;
   }
 `;
 
@@ -253,11 +281,24 @@ export function GroupDetailPage() {
           <Grid>
             {group.candidates.map((c) => (
               <Card key={c.applicationId}>
-                <img src={c.photo ?? undefined} alt="" />
-                <CardBody>
-                  <p>{c.name}</p>
-                  <span>{c.lga ?? "—"}</span>
-                </CardBody>
+                <CandidateLink
+                  to={`/participants/${c.applicantId}?tab=scores`}
+                  aria-label={`View ${c.name}'s scores`}
+                >
+                  <img src={c.photo ?? undefined} alt="" />
+                  <CardBody>
+                    <p>{c.name}</p>
+                    <span>{c.lga ?? "—"}</span>
+                  </CardBody>
+                  <Score title="Total score at their current stage">
+                    <strong>{fmtScore(c.score?.total)}</strong>
+                    <small>
+                      {c.score
+                        ? `${c.score.judgesScored} judge${c.score.judgesScored === 1 ? "" : "s"}`
+                        : "Not scored"}
+                    </small>
+                  </Score>
+                </CandidateLink>
                 <Button
                   size="icon"
                   variant="ghost"

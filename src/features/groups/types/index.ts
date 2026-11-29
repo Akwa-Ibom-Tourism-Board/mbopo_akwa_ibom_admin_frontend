@@ -18,7 +18,17 @@ export interface GroupJudgeMember {
 
 export interface GroupCandidateMember {
   applicationId: string;
+  applicantId: string;
   name: string;
+  phase: string | null;
+  // Score at their current stage (judges' submitted scores only); null
+  // until anyone has scored them there.
+  score: {
+    phaseId: string;
+    total: number | null;
+    average: number | null;
+    judgesScored: number;
+  } | null;
   photo: string | null;
   lga: string | null;
   senatorialDistrict: string | null;

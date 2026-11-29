@@ -85,6 +85,8 @@ export type Capability =
   // time. More destructive than reopenAny (which keeps the stage's own
   // scores), so it isn't bundled into that capability.
   | "stages.reset"
+  // Read-only view of judges' submitted scores — Admin/Super Admin.
+  | "scores.view"
   // Voting platform
   | "voting.pricing"
   | "voting.news"
@@ -158,6 +160,7 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
   "stages.open": ["super_admin", "admin"],
   "stages.reopenAny": ["super_admin"],
   "stages.reset": ["super_admin"],
+  "scores.view": ["super_admin", "admin"],
 
   "voting.pricing": ["super_admin", "admin"],
   "voting.news": ["super_admin", "admin", "media"],

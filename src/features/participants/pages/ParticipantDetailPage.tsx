@@ -40,6 +40,7 @@ import {
   useSubmitForApplicant,
 } from "@/features/applicants/api/hooks";
 import { ActivityTab } from "@/features/candidates/components/ActivityTab";
+import { ScoresTab } from "@/features/candidates/components/ScoresTab";
 import { ApplicationTab } from "@/features/candidates/components/ApplicationTab";
 import { EditSectionDialog } from "@/features/candidates/components/EditSectionDialog";
 import type { SectionId } from "@/features/candidates/schemas";
@@ -132,10 +133,12 @@ const SkipChecksLabel = styled.label`
   }
 `;
 
-type TabId = "overview" | "application" | "documents" | "profile" | "activity";
+type TabId =
+  "overview" | "scores" | "application" | "documents" | "profile" | "activity";
 
 const ALL_TABS: TabItem<TabId>[] = [
   { id: "overview", label: "Overview" },
+  { id: "scores", label: "Scores" },
   { id: "application", label: "Application" },
   { id: "documents", label: "Documents" },
   { id: "profile", label: "Public profile" },
@@ -168,6 +171,7 @@ export function ParticipantDetailPage() {
   // content and the admin edit trail only ever apply once submitted).
   const hasApplication = !!c?.id;
   const canSeeActivity = can("candidates.viewActivity") && isSubmitted;
+  const canSeeScores = can("scores.view") && isSubmitted;
   const canEdit = can("candidates.editDetails") && isSubmitted;
   const canMessage = can("participants.message");
   // Staff submitting on behalf of someone who can't finish the process
@@ -185,9 +189,10 @@ export function ParticipantDetailPage() {
         if (t.id === "documents") return hasApplication;
         if (t.id === "profile") return isSubmitted;
         if (t.id === "activity") return canSeeActivity;
+        if (t.id === "scores") return canSeeScores;
         return true;
       }),
-    [hasApplication, isSubmitted, canSeeActivity],
+    [hasApplication, isSubmitted, canSeeActivity, canSeeScores],
   );
   const tab = useMemo<TabId>(
     () =>
@@ -518,6 +523,7 @@ export function ParticipantDetailPage() {
         />
       )}
       {tab === "activity" && c.id && <ActivityTab candidateId={c.id} />}
+      {tab === "scores" && c.id && <ScoresTab applicationId={c.id} />}
       <EditSectionDialog
         candidate={c}
         section={editing}

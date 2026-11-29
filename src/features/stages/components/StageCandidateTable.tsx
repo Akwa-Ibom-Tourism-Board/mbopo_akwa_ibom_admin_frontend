@@ -70,20 +70,23 @@ function Filter({
 }
 
 // The candidate list shown on every stage page. Judges get extra columns,
-// row actions and the bulk-disqualify bar through the optional props; every
-// other role sees the plain list (no scores anywhere in this component).
+// row actions and the bulk-disqualify bar through the optional props;
+// Admin/Super Admin get read-only score columns the same way (StagePage).
 export function StageCandidateTable({
   rows,
   extraColumns = [],
   rowActions,
   bulkActions,
   isRowSelectable,
+  detailTab,
 }: {
   rows: Participant[];
   extraColumns?: DataTableColumn<Participant>[];
   rowActions?: (row: Participant) => ReactNode;
   bulkActions?: (selected: Participant[], clear: () => void) => ReactNode;
   isRowSelectable?: (row: Participant) => boolean;
+  // Opens the participant page on this tab (e.g. "scores") instead of Overview.
+  detailTab?: string;
 }) {
   const navigate = useNavigate();
   const [lga, setLga] = useState(ALL);
@@ -148,7 +151,11 @@ export function StageCandidateTable({
       getRowId={(r) => r.candidate.id}
       searchText={(r) => `${r.candidate.name} ${r.candidate.lga}`}
       searchPlaceholder="Search by name or LGA"
-      onRowClick={(r) => navigate(`/participants/${r.candidate.applicantId}`)}
+      onRowClick={(r) =>
+        navigate(
+          `/participants/${r.candidate.applicantId}${detailTab ? `?tab=${detailTab}` : ""}`,
+        )
+      }
       emptyMessage="No candidates match these filters."
       rowActions={rowActions}
       bulkActions={bulkActions}

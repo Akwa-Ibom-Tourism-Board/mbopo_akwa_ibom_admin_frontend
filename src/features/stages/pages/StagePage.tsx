@@ -13,7 +13,9 @@ import {
   phaseIndex,
   phaseTitle,
   prevPhaseId,
+  type PhaseId,
 } from "@/lib/phases";
+import { fmtScore, usePhaseScores } from "@/features/judging/api/adminScores";
 import { useParams } from "react-router-dom";
 import { usePhaseStates } from "../api/hooks";
 import { StageCandidateTable } from "../components/StageCandidateTable";
@@ -54,6 +56,10 @@ export function StagePage() {
   const contestants = candidates.data?.contestants;
 
   const valid = isPhaseId(phaseId);
+  const scores = usePhaseScores(
+    phaseId as PhaseId,
+    valid && can("scores.view"),
+  );
   const rows = useMemo(
     () => (valid && contestants ? participantsOf(phaseId, contestants) : []),
     [valid, phaseId, contestants],
@@ -121,6 +127,34 @@ export function StagePage() {
         <EmptyState icon={<Users size={26} />} message={emptyMessage} />
       ) : can("judging.access") ? (
         <JudgeStageTable phaseId={phaseId} state={state} rows={rows} />
+      ) : can("scores.view") ? (
+        <StageCandidateTable
+          rows={rows}
+          detailTab="scores"
+          extraColumns={[
+            {
+              id: "total",
+              header: "Total score",
+              sortValue: (r) => scores.data?.[r.candidate.id]?.total ?? -1,
+              cell: (r) => (
+                <strong>
+                  {fmtScore(scores.data?.[r.candidate.id]?.total)}
+                </strong>
+              ),
+            },
+            {
+              id: "average",
+              header: "Average",
+              sortValue: (r) => scores.data?.[r.candidate.id]?.average ?? -1,
+              cell: (r) => {
+                const s = scores.data?.[r.candidate.id];
+                return s?.average == null
+                  ? "—"
+                  : `${fmtScore(s.average)} (${s.judgesScored} judge${s.judgesScored === 1 ? "" : "s"})`;
+              },
+            },
+          ]}
+        />
       ) : (
         <StageCandidateTable rows={rows} />
       )}
