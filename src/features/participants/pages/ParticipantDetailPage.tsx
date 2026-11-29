@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Ban,
   Mail,
+  MoreHorizontal,
   Pencil,
   RotateCcw,
   SearchX,
@@ -19,7 +20,15 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button, Checkbox, LoadingState } from "@/shared/ui";
+import {
+  Button,
+  Checkbox,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  LoadingState,
+} from "@/shared/ui";
 import {
   Badge,
   ConfirmDialog,
@@ -261,13 +270,22 @@ export function ParticipantDetailPage() {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          flexWrap: "wrap",
           gap: 12,
         }}
       >
         <Back to={backTo}>
           <ArrowLeft size={16} /> All participants
         </Back>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "flex-end",
+            gap: 8,
+            marginLeft: "auto",
+          }}
+        >
           {canSubmitForApplicant && (
             <Button
               type="button"
@@ -288,33 +306,42 @@ export function ParticipantDetailPage() {
               <Mail size={14} /> Message
             </Button>
           )}
-          {canDeactivate && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setConfirmingActive(true)}
-            >
-              {c.active ? (
-                <>
-                  <Ban size={14} /> Deactivate
-                </>
-              ) : (
-                <>
-                  <RotateCcw size={14} /> Reactivate
-                </>
-              )}
-            </Button>
-          )}
-          {canDelete && (
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={() => setConfirmingDelete(true)}
-            >
-              <Trash2 size={14} /> Delete
-            </Button>
+          {(canDeactivate || canDelete) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label="More actions"
+                >
+                  <MoreHorizontal size={16} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {canDeactivate && (
+                  <DropdownMenuItem onSelect={() => setConfirmingActive(true)}>
+                    {c.active ? (
+                      <>
+                        <Ban size={14} /> Deactivate account
+                      </>
+                    ) : (
+                      <>
+                        <RotateCcw size={14} /> Reactivate account
+                      </>
+                    )}
+                  </DropdownMenuItem>
+                )}
+                {canDelete && (
+                  <DropdownMenuItem
+                    destructive
+                    onSelect={() => setConfirmingDelete(true)}
+                  >
+                    <Trash2 size={14} /> Delete participant
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
       </div>
