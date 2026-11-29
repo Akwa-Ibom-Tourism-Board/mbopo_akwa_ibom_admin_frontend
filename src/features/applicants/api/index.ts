@@ -42,7 +42,13 @@ export async function deleteApplicant(id: string): Promise<void> {
 // check, reference code and confirmation email as a normal self-service
 // submission (see the backend's submit-for-applicant.service.ts). Throws
 // with the same "Application is incomplete: ..." message if it isn't
-// ready yet.
-export async function submitForApplicant(id: string): Promise<void> {
-  await request(`/admin/applicants/${id}/submit`, { method: "POST" });
+// ready yet, unless skipCompletenessCheck forces it through anyway.
+export async function submitForApplicant(
+  id: string,
+  options: { skipCompletenessCheck?: boolean } = {},
+): Promise<void> {
+  await request(`/admin/applicants/${id}/submit`, {
+    method: "POST",
+    body: JSON.stringify(options),
+  });
 }

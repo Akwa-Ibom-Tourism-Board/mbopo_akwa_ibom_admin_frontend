@@ -10,7 +10,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Button, LoadingState } from "@/shared/ui";
+import { Button, Checkbox, LoadingState } from "@/shared/ui";
 import {
   Badge,
   ConfirmDialog,
@@ -100,6 +100,25 @@ const Reason = styled.p`
   font-size: 0.875rem;
 `;
 
+const SkipChecksLabel = styled.label`
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.radii.lg};
+  cursor: pointer;
+
+  span {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  button {
+    margin-top: 2px;
+  }
+`;
+
 type TabId = "overview" | "application" | "documents" | "profile" | "activity";
 
 const ALL_TABS: TabItem<TabId>[] = [
@@ -120,6 +139,7 @@ export function ParticipantDetailPage() {
   const [uploading, setUploading] = useState<DocumentSlot | null>(null);
   const [messaging, setMessaging] = useState(false);
   const [confirmingSubmit, setConfirmingSubmit] = useState(false);
+  const [skipChecks, setSkipChecks] = useState(false);
   const submitForApplicant = useSubmitForApplicant(id ?? "");
 
   const isSubmitted = c?.status === "submitted";
@@ -281,27 +301,50 @@ export function ParticipantDetailPage() {
       {canSubmitForApplicant && (
         <ConfirmDialog
           open={confirmingSubmit}
-          onOpenChange={setConfirmingSubmit}
+          onOpenChange={(open) => {
+            setConfirmingSubmit(open);
+            if (!open) setSkipChecks(false);
+          }}
           title="Submit this application?"
           description={`This submits ${c.name}'s application exactly as if they'd clicked submit themselves — using whatever they've filled in so far. They'll get the same confirmation email. This can't be undone.`}
-          confirmLabel="Submit application"
+          confirmLabel={skipChecks ? "Submit anyway" : "Submit application"}
+          destructive={skipChecks}
           loading={submitForApplicant.isPending}
           onConfirm={() =>
-            submitForApplicant.mutate(undefined, {
-              onSuccess: () => {
-                toast.success(`${c.name}'s application was submitted.`);
-                setConfirmingSubmit(false);
-              },
-              onError: (error) =>
-                toast.error(
-                  friendlyMessage(
-                    error,
-                    "Couldn't submit this application — try again.",
+            submitForApplicant.mutate(
+              { skipCompletenessCheck: skipChecks },
+              {
+                onSuccess: () => {
+                  toast.success(`${c.name}'s application was submitted.`);
+                  setConfirmingSubmit(false);
+                  setSkipChecks(false);
+                },
+                onError: (error) =>
+                  toast.error(
+                    friendlyMessage(
+                      error,
+                      "Couldn't submit this application — try again.",
+                    ),
                   ),
-                ),
-            })
+              },
+            )
           }
-        />
+        >
+          <SkipChecksLabel>
+            <Checkbox
+              checked={skipChecks}
+              onCheckedChange={(checked) => setSkipChecks(checked === true)}
+            />
+            <span>
+              <strong>Skip required-fields &amp; declarations check.</strong>{" "}
+              Submits even if required fields, documents, or the identity /
+              accuracy / terms declarations are missing — use only when you're
+              deliberately pushing through an incomplete application. Nothing is
+              filled in on the applicant's behalf; it just stops them being
+              blocked.
+            </span>
+          </SkipChecksLabel>
+        </ConfirmDialog>
       )}
 
       <Tabs

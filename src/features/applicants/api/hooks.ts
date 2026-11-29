@@ -58,7 +58,8 @@ export function useDeleteApplicant() {
 export function useSubmitForApplicant(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => submitForApplicant(id),
+    mutationFn: (options: { skipCompletenessCheck?: boolean } = {}) =>
+      submitForApplicant(id, options),
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: applicantKeys.all }),
