@@ -65,7 +65,20 @@ export const isPhaseId = (value: string | undefined): value is PhaseId =>
 
 export const phaseIndex = (id: PhaseId) => PHASES.findIndex((p) => p.id === id);
 
-export const getPhaseDef = (id: PhaseId) => PHASES[phaseIndex(id)]!;
+// `id` is typed as PhaseId, but it often arrives from live server data (an
+// open PhaseState row, a candidate's eliminatedAtPhase, …) that this build's
+// PHASES list was never told about — e.g. mid-migration, or a stage id from
+// before a rename. Falling back to a stub keeps a stale id from crashing the
+// whole page; callers see an honest "Unknown stage" instead of a blank screen.
+const UNKNOWN_PHASE: PhaseDef = {
+  id: "auditions",
+  label: "Unknown stage",
+  stage: "auditions",
+  path: "/stages/unknown",
+};
+
+export const getPhaseDef = (id: PhaseId) =>
+  PHASES[phaseIndex(id)] ?? UNKNOWN_PHASE;
 
 export const prevPhaseId = (id: PhaseId): PhaseId | undefined =>
   PHASES[phaseIndex(id) - 1]?.id;
