@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import styled from "styled-components";
 import { toast } from "sonner";
 import { PageHeader, Tabs, type TabItem } from "@/shared/components";
 import { Button } from "@/shared/ui";
@@ -8,9 +9,25 @@ import { friendlyMessage } from "@/lib/http";
 // import { useApplicants } from "@/features/applicants/api/hooks";
 // import { ApplicantTable } from "@/features/applicants/components/ApplicantTable";
 import { ContestantsList } from "@/features/candidates/components/ContestantsList";
-import { exportUnverifiedVins } from "@/features/candidates/api";
+import {
+  exportUnverifiedVins,
+  exportVerifiedVins,
+} from "@/features/candidates/api";
 import { ApplicantsList } from "../components/ApplicantsList";
 import { CopyContactsDialog } from "../components/CopyContactsDialog";
+
+// Its own flex group (rather than letting each button land as a separate
+// child of PageHeader's own row) so they cluster together and wrap onto
+// their own line(s) as a unit on a narrow phone screen, instead of either
+// overflowing sideways or getting spread out by the header's
+// justify-content: space-between.
+const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
+type VinExport = "unverified" | "verified";
 
 type TabId = "candidates" | "applicants" | "contestants";
 
@@ -51,7 +68,24 @@ export function ParticipantsPage() {
   const navigate = useNavigate();
   const can = useCan();
   const [copyOpen, setCopyOpen] = useState(false);
-  const [vinExportPending, setVinExportPending] = useState(false);
+  const [vinExportPending, setVinExportPending] = useState<VinExport | null>(
+    null,
+  );
+
+  const runVinExport = async (kind: VinExport) => {
+    setVinExportPending(kind);
+    try {
+      await (kind === "unverified"
+        ? exportUnverifiedVins()
+        : exportVerifiedVins());
+    } catch (error) {
+      toast.error(
+        friendlyMessage(error, "Couldn't download the file — try again."),
+      );
+    } finally {
+      setVinExportPending(null);
+    }
+  };
 
   const canSeeApplicantTabs = can("applicants.view");
   const canSeeContestants = can("candidates.view");
@@ -84,36 +118,35 @@ export function ParticipantsPage() {
         title="Participants"
         description={DESCRIPTIONS[activeTab]}
         actions={
-          <>
+          <Actions>
             {canCopyContacts && (
               <Button variant="outline" onClick={() => setCopyOpen(true)}>
                 Contacts &amp; export
               </Button>
             )}
             {canExportVins && activeTab === "contestants" && (
-              <Button
-                variant="outline"
-                disabled={vinExportPending}
-                onClick={async () => {
-                  setVinExportPending(true);
-                  try {
-                    await exportUnverifiedVins();
-                  } catch (error) {
-                    toast.error(
-                      friendlyMessage(
-                        error,
-                        "Couldn't download the file — try again.",
-                      ),
-                    );
-                  } finally {
-                    setVinExportPending(false);
-                  }
-                }}
-              >
-                {vinExportPending ? "Downloading…" : "Download unverified VINs"}
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  disabled={!!vinExportPending}
+                  onClick={() => void runVinExport("verified")}
+                >
+                  {vinExportPending === "verified"
+                    ? "Downloading…"
+                    : "Download verified VINs"}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!!vinExportPending}
+                  onClick={() => void runVinExport("unverified")}
+                >
+                  {vinExportPending === "unverified"
+                    ? "Downloading…"
+                    : "Download unverified VINs"}
+                </Button>
+              </>
             )}
-          </>
+          </Actions>
         }
       />
       <Tabs

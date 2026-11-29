@@ -97,6 +97,15 @@ export async function exportUnverifiedVins(): Promise<void> {
   );
 }
 
+// The mirror image — every submitted contestant whose VIN is a confirmed
+// match.
+export async function exportVerifiedVins(): Promise<void> {
+  return downloadFile(
+    "/admin/contestants/export-verified-vin",
+    "mbopo-verified-vins.xlsx",
+  );
+}
+
 export async function getCandidateEvents(
   id: string,
 ): Promise<CandidateEvent[]> {
