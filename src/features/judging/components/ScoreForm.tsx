@@ -22,27 +22,27 @@ const Row = styled.div`
 
 const CriterionName = styled.p`
   margin: 0 0 8px;
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 700;
 `;
 
+// 5 per row even on a wide screen, not 10 — a bigger, easier-to-hit pip
+// matters more here than fitting the whole 1–10 scale on one line.
 const Scale = styled.div`
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-
-  @media (min-width: 640px) {
-    grid-template-columns: repeat(10, 1fr);
-  }
+  gap: 8px;
 `;
 
 const Pip = styled.button<{ $on: boolean }>`
-  height: 40px;
+  height: 48px;
+  min-width: 44px;
   border: 1.5px solid
     ${({ theme, $on }) => ($on ? theme.colors.primary.DEFAULT : theme.colors.border)};
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme, $on }) => ($on ? theme.colors.primary.DEFAULT : theme.colors.card)};
   color: ${({ theme, $on }) => ($on ? theme.colors.primary.foreground : theme.colors.foreground)};
+  font-size: 1.0625rem;
   font-weight: 700;
   cursor: pointer;
 
