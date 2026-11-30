@@ -106,7 +106,9 @@ export type Capability =
   // Judge groups: who's assigned to which judging panel. Super Admin/Admin
   // only — judges never manage their own assignments, only see the effect
   // of them.
-  | "groups.manage";
+  | "groups.manage"
+  // Sending in-app notifications (optionally emailed) to participants.
+  | "notifications.send";
 
 const ALL_ROLES: Role[] = [
   "super_admin",
@@ -176,6 +178,7 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
   "activity.view": ["super_admin", "admin"],
   "registration.manage": ["super_admin", "admin"],
   "groups.manage": ["super_admin", "admin"],
+  "notifications.send": ["super_admin", "admin"],
 };
 
 // Which roles a given role may create/edit/deactivate. "super_admin" is never

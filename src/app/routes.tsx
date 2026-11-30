@@ -5,6 +5,7 @@ import {
   ParticipantsPage,
 } from "@/features/participants";
 import { ActivityLogPage } from "@/features/activity-log";
+import { NotificationsPage } from "@/features/notifications";
 import { ComplaintDetailPage, ComplaintsPage } from "@/features/complaints";
 import { DashboardPage } from "@/features/dashboard";
 import { SettingsPage } from "@/features/settings";
@@ -105,6 +106,9 @@ export function AppRoutes() {
             <Route path="/messages/:id" element={<ComplaintDetailPage />} />
           </Route>
 
+          <Route element={<RoleGuard capability="notifications.send" />}>
+            <Route path="/notifications" element={<NotificationsPage />} />
+          </Route>
           <Route element={<RoleGuard capability="activity.view" />}>
             <Route path="/activity-log" element={<ActivityLogPage />} />
           </Route>

@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { isToday, isYesterday, parseISO, format } from "date-fns";
 import {
   Activity,
+  BellRing,
   Gavel,
   LifeBuoy,
   LogIn,
@@ -25,6 +26,7 @@ const ICONS: Record<ActivityCategory, LucideIcon> = {
   access: LogIn,
   settings: Settings,
   groups: UsersRound,
+  notifications: BellRing,
 };
 
 const Day = styled.h4`

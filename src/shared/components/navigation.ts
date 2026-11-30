@@ -1,5 +1,6 @@
 import {
   Activity,
+  BellRing,
   Crown,
   MapPin,
   LayoutDashboard,
@@ -127,6 +128,12 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         label: "Judge Groups",
         icon: Shuffle,
         capability: "groups.manage",
+      },
+      {
+        to: "/notifications",
+        label: "Notifications",
+        icon: BellRing,
+        capability: "notifications.send",
       },
       {
         to: "/activity-log",

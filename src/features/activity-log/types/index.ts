@@ -10,7 +10,8 @@ export type ActivityCategory =
   | "complaints"
   | "access"
   | "settings"
-  | "groups";
+  | "groups"
+  | "notifications";
 
 export const ACTIVITY_CATEGORY_LABELS: Record<ActivityCategory, string> = {
   users: "Users",
@@ -21,6 +22,7 @@ export const ACTIVITY_CATEGORY_LABELS: Record<ActivityCategory, string> = {
   access: "Sign-ins",
   settings: "Settings",
   groups: "Judge groups",
+  notifications: "Notifications sent",
 };
 
 export interface ActivityEntry {
