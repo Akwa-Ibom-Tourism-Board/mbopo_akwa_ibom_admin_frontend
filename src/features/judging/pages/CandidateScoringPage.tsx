@@ -31,6 +31,7 @@ import { media } from "@/theme";
 import { CriteriaRubric } from "../components/CriteriaRubric";
 import { ScoreForm } from "../components/ScoreForm";
 import { ZoomableThumb } from "../components/ZoomableThumb";
+import { VinBadge } from "../components/VinBadge";
 import { VIDEO_ROUND_ID, roundsOf } from "../data/mock-stages";
 import { useMyCandidateScores } from "../api/hooks";
 
@@ -149,6 +150,7 @@ const GlanceItem = styled.div`
     margin: 0;
     font-size: 1.0625rem;
     font-weight: 700;
+    overflow-wrap: anywhere;
   }
 `;
 
@@ -299,16 +301,6 @@ export function CandidateScoringPage({
 
   const elig = eligibility(c.dateOfBirth);
   const marital = maritalFlag(c.maritalStatus);
-  const vinOutcome = !c.draftVin ? (
-    <Badge>No VIN provided</Badge>
-  ) : c.isVinVerified === true ? (
-    <Badge $tone="primary">Verified</Badge>
-  ) : c.isVinVerified === false ? (
-    <Badge $tone="danger">Verification failed</Badge>
-  ) : (
-    <Badge>Not checked yet</Badge>
-  );
-
   return (
     <>
       <Back to={video ? "/judging/my-group" : `/stages/${phase}`}>
@@ -369,9 +361,38 @@ export function CandidateScoringPage({
                   </GlanceItem>
                   <GlanceItem>
                     <dt>VIN status</dt>
-                    <dd>{vinOutcome}</dd>
+                    <dd>
+                      <VinBadge c={c} />
+                    </dd>
+                  </GlanceItem>
+                  {c.inMyGroup && (
+                    <>
+                      <GlanceItem>
+                        <dt>NIN</dt>
+                        <dd>{c.nin ?? "—"}</dd>
+                      </GlanceItem>
+                      <GlanceItem>
+                        <dt>NIN check</dt>
+                        <dd>
+                          {c.identityVerified ? (
+                            <Badge $tone="primary">Verified</Badge>
+                          ) : (
+                            <Badge>Not verified</Badge>
+                          )}
+                        </dd>
+                      </GlanceItem>
+                    </>
+                  )}
+                  <GlanceItem>
+                    <dt>VIN</dt>
+                    <dd>{c.vin ?? c.draftVin ?? "—"}</dd>
                   </GlanceItem>
                 </Glance>
+                {c.isVinVerified === false && c.vinVerificationFailedReason && (
+                  <Small style={{ marginTop: 12 }}>
+                    VIN check: {c.vinVerificationFailedReason}
+                  </Small>
+                )}
               </CardContent>
             </Card>
 

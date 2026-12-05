@@ -70,6 +70,8 @@ export type Capability =
   // Admin included — can edit or enter a judge's scores.
   | "results.submit"
   | "results.submitAnytime"
+  // Admin / Super Admin choose who goes through when closing Auditions.
+  | "results.decideAuditions"
   // Closing a stage: Admin/Super Admin only, once results are submitted;
   // the Super Admin can also submit + close in one go, whenever.
   | "stages.close"
@@ -157,6 +159,7 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
   "judging.leaderboard": ["judge"],
   "results.submit": ["judge", "super_admin"],
   "results.submitAnytime": ["super_admin"],
+  "results.decideAuditions": ["admin", "super_admin"],
   "stages.close": ["admin", "super_admin"],
 
   "stages.open": ["super_admin", "admin"],

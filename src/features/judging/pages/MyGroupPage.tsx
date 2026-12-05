@@ -12,7 +12,9 @@ import {
   occupationLabel,
 } from "@/features/candidates/utils/derive";
 import { media } from "@/theme";
+import { usePhaseStates } from "@/features/stages/api/hooks";
 import { useMyPhaseScores } from "../api/hooks";
+import { VinBadge } from "../components/VinBadge";
 import { VIDEO_ROUND_ID } from "../data/mock-stages";
 import type { Score } from "../types";
 
@@ -26,11 +28,6 @@ const Toolbar = styled.div`
   input {
     flex: 1 1 240px;
     max-width: 420px;
-  }
-
-  p {
-    margin: 0;
-    font-weight: 600;
   }
 `;
 
@@ -98,6 +95,33 @@ const Head = styled.div`
   }
 `;
 
+const Facts = styled.dl`
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.875rem;
+
+  dt {
+    color: ${({ theme }) => theme.colors.muted.foreground};
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+`;
+
+const Ended = styled.p`
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: ${({ theme }) => theme.radii.lg};
+  background: ${({ theme }) => theme.colors.muted.DEFAULT};
+  font-weight: 600;
+`;
+
 const Tags = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -136,6 +160,12 @@ export function MyGroupPage() {
   const candidates = useCandidates({ limit: 500 });
   const scores = useMyPhaseScores(user!.id, "auditions");
   const [search, setSearch] = useState("");
+  const auditions = usePhaseStates().data?.find(
+    (st) => st.phaseId === "auditions",
+  );
+  // Video scoring ends with Auditions (the backend refuses saves after this).
+  const ended =
+    auditions?.status === "closed" || !!auditions?.resultsSubmittedAt;
 
   const videoScore = useMemo(
     () =>
@@ -155,10 +185,6 @@ export function MyGroupPage() {
   const groups = [...new Set(shown.map((c) => c.groupName ?? "My group"))].sort(
     (a, b) => a.localeCompare(b, undefined, { numeric: true }),
   );
-  const done = members.filter(
-    (c) => videoScore.get(c.id)?.status === "submitted",
-  ).length;
-
   return (
     <>
       <PageHeader
@@ -175,6 +201,9 @@ export function MyGroupPage() {
         />
       ) : (
         <>
+          {ended && (
+            <Ended>Auditions have closed, so video scoring has ended.</Ended>
+          )}
           <Toolbar>
             <Input
               aria-label="Search my group"
@@ -182,9 +211,6 @@ export function MyGroupPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-            <p>
-              {done} of {members.length} videos scored
-            </p>
           </Toolbar>
           {shown.length === 0 && <p>Nobody matches your search.</p>}
           {groups.map((name) => (
@@ -208,6 +234,27 @@ export function MyGroupPage() {
                             <p>{occupationLabel(c)}</p>
                           </div>
                         </Head>
+                        <Facts>
+                          <dt>NIN</dt>
+                          <dd>
+                            {c.nin ?? "—"}{" "}
+                            {c.identityVerified && (
+                              <Badge $tone="primary">Verified</Badge>
+                            )}
+                          </dd>
+                          <dt>VIN</dt>
+                          <dd>{c.vin ?? c.draftVin ?? "—"}</dd>
+                          <dt>VIN check</dt>
+                          <dd>
+                            <VinBadge c={c} />
+                            {c.isVinVerified === false &&
+                              c.vinVerificationFailedReason && (
+                                <div>{c.vinVerificationFailedReason}</div>
+                              )}
+                          </dd>
+                          <dt>Marital status</dt>
+                          <dd>{c.maritalStatus ?? "—"}</dd>
+                        </Facts>
                         <Tags>
                           <VideoStatus c={c} score={videoScore.get(c.id)} />
                         </Tags>
@@ -215,7 +262,7 @@ export function MyGroupPage() {
                           <Button asChild>
                             <Link to={`/judging/my-group/${c.id}`}>
                               <PlayCircle size={16} />
-                              {videoScore.has(c.id)
+                              {ended || videoScore.has(c.id)
                                 ? "View video score"
                                 : "Watch & score"}
                             </Link>

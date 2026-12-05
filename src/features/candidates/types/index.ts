@@ -60,6 +60,8 @@ export interface Candidate {
   groupName?: string | null;
   // Judges only: whether this candidate is in one of their own groups.
   inMyGroup?: boolean;
+  // NIN identity check passed. Sent to judges for their own group only.
+  identityVerified?: boolean;
 
   // ── Details tier (candidates.viewDetails — Judge/Admin/Super Admin)
   stage?: CandidateStage | null;

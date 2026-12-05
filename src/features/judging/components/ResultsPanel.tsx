@@ -84,6 +84,11 @@ export function ResultsPanel({
   const data = status.data;
   const finished = data?.judges.filter((j) => j.outstanding === 0).length ?? 0;
   const anytime = can("results.submitAnytime");
+  // An Admin (who can't otherwise submit) decides Auditions while closing it.
+  const decideAndClose =
+    phaseId === "auditions" &&
+    can("results.decideAuditions") &&
+    !can("results.submit");
   // A Super Admin's submission shows to everyone else as an administrator's.
   const by =
     state.resultsSubmittedBy?.role === "super_admin" && role !== "super_admin"
@@ -159,7 +164,12 @@ export function ResultsPanel({
               <Gavel size={16} /> Submit &amp; close
             </Button>
           )}
-          {can("stages.close") && !can("results.submit") && (
+          {decideAndClose && (
+            <Button onClick={() => setSubmitOpen("both")}>
+              <Gavel size={16} /> Choose who proceeds &amp; close
+            </Button>
+          )}
+          {can("stages.close") && !can("results.submit") && !decideAndClose && (
             <Button variant="outline" disabled>
               <Gavel size={16} /> Close stage
             </Button>
@@ -179,17 +189,19 @@ export function ResultsPanel({
         </Judges>
       )}
       <Hint>
-        {anytime
-          ? "You can submit the results at any time — you don't have to wait for the judges. Judges' scores can't be changed by anyone but the judges."
-          : can("results.submit")
-            ? data?.ready
-              ? `Add up the scores and submit the results of ${phaseTitle(phaseId)} when you're ready.`
-              : "You can submit results once every judge has scored every candidate."
-            : can("stages.close")
-              ? "Waiting for a judge to submit the results. The stage can be closed after that."
-              : "A judge submits the results once every judge has voted."}
+        {decideAndClose
+          ? "Choose who proceeds to the Grand Finale and close Auditions. Video scoring ends at the same time."
+          : anytime
+            ? "You can submit the results at any time — you don't have to wait for the judges. Judges' scores can't be changed by anyone but the judges."
+            : can("results.submit")
+              ? data?.ready
+                ? `Add up the scores and submit the results of ${phaseTitle(phaseId)} when you're ready.`
+                : "You can submit results once every judge has scored every candidate."
+              : can("stages.close")
+                ? "Waiting for a judge to submit the results. The stage can be closed after that."
+                : "A judge submits the results once every judge has voted."}
       </Hint>
-      {can("results.submit") && (
+      {(can("results.submit") || decideAndClose) && (
         <SubmitResultsDialog
           phaseId={phaseId}
           open={!!submitOpen}

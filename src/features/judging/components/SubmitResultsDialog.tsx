@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import styled from "styled-components";
-import { Checkbox } from "@/shared/ui";
+import { Checkbox, Input } from "@/shared/ui";
 import { ConfirmDialog } from "@/shared/components";
 import { inField } from "@/features/stages/utils/participants";
 import { phaseTitle, type PhaseId } from "@/lib/phases";
+import { useCan } from "@/lib/rbac";
 import {
   useResultsStandings,
   useSubmitResults,
@@ -79,6 +80,11 @@ export function SubmitResultsDialog({
   const submitAndClose = useSubmitResultsAndClose(phaseId);
   const finalize = andClose ? submitAndClose : submit;
   const finalRound = phaseId === "gf-r5";
+  const auditions = phaseId === "auditions";
+  // Whoever decides Auditions as an Admin starts from a blank selection.
+  const can = useCan();
+  const blank = auditions && can("results.decideAuditions");
+  const [search, setSearch] = useState("");
 
   const standings = useMemo(
     () =>
@@ -89,9 +95,20 @@ export function SubmitResultsDialog({
   );
   const [passed, setPassed] = useState<Set<string>>(new Set());
 
+  // Set the starting selection once per opening — a background refetch of
+  // the standings must not wipe the ticks made so far.
+  const started = useRef(false);
   useEffect(() => {
-    if (open) setPassed(suggest(phaseId, standings));
-  }, [open, phaseId, standings]);
+    if (!open) {
+      started.current = false;
+      setSearch("");
+    } else if (!started.current && standings.length) {
+      started.current = true;
+      setPassed(blank ? new Set() : suggest(phaseId, standings));
+    }
+  }, [open, phaseId, standings, blank]);
+
+  const q = search.trim().toLowerCase();
 
   const noCut =
     !finalRound && phaseId.startsWith("gf-") && passed.size >= standings.length;
@@ -146,6 +163,21 @@ export function SubmitResultsDialog({
         {passed.size} of {standings.length} going through
         {finalRound ? " — exactly one winner" : ""}.
       </Note>
+      {auditions && (
+        <>
+          <Note>
+            Video scoring ends too — only submitted scores count. Those who go
+            through are emailed.
+          </Note>
+          <Input
+            aria-label="Search candidates"
+            placeholder="Search by name or local government"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ marginBottom: 10 }}
+          />
+        </>
+      )}
       <Scroll>
         <Table>
           <thead>
@@ -156,36 +188,43 @@ export function SubmitResultsDialog({
               <th>LGA</th>
               <th>Total</th>
               <th>Average</th>
+              <th>Judges</th>
             </tr>
           </thead>
           <tbody>
-            {standings.map((e, i) => (
-              <tr key={e.candidate.id}>
-                <td>
-                  <Checkbox
-                    aria-label={`${e.candidate.name} goes through`}
-                    checked={passed.has(e.candidate.id)}
-                    onCheckedChange={(v) =>
-                      setPassed((prev) => {
-                        const next = new Set(finalRound ? [] : prev);
-                        if (v === true) next.add(e.candidate.id);
-                        else next.delete(e.candidate.id);
-                        return next;
-                      })
-                    }
-                  />
-                </td>
-                <td>{i + 1}</td>
-                <td>
-                  <strong>{e.candidate.name}</strong>
-                </td>
-                <td>{e.candidate.lga}</td>
-                <td>
-                  <strong>{formatScore(e.total)}</strong>
-                </td>
-                <td>{formatScore(e.average)}</td>
-              </tr>
-            ))}
+            {standings.map((e, i) =>
+              q &&
+              !`${e.candidate.name} ${e.candidate.lga}`
+                .toLowerCase()
+                .includes(q) ? null : (
+                <tr key={e.candidate.id}>
+                  <td>
+                    <Checkbox
+                      aria-label={`${e.candidate.name} goes through`}
+                      checked={passed.has(e.candidate.id)}
+                      onCheckedChange={(v) =>
+                        setPassed((prev) => {
+                          const next = new Set(finalRound ? [] : prev);
+                          if (v === true) next.add(e.candidate.id);
+                          else next.delete(e.candidate.id);
+                          return next;
+                        })
+                      }
+                    />
+                  </td>
+                  <td>{i + 1}</td>
+                  <td>
+                    <strong>{e.candidate.name}</strong>
+                  </td>
+                  <td>{e.candidate.lga}</td>
+                  <td>
+                    <strong>{formatScore(e.total)}</strong>
+                  </td>
+                  <td>{formatScore(e.average)}</td>
+                  <td>{Object.values(e.perJudge).filter(Boolean).length}</td>
+                </tr>
+              ),
+            )}
           </tbody>
         </Table>
       </Scroll>
