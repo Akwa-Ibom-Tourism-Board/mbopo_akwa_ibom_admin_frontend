@@ -18,6 +18,8 @@ export interface CandidateListQuery {
   candidateStatus?: string;
   page?: number;
   limit?: number;
+  // Judges only: "all" lists every submitted candidate, not just their group.
+  scope?: "group" | "all";
 }
 
 export async function getCandidates(
@@ -33,6 +35,7 @@ export async function getCandidates(
   }
   if (query.page) params.set("page", String(query.page));
   if (query.limit) params.set("limit", String(query.limit));
+  if (query.scope) params.set("scope", query.scope);
   const qs = params.toString();
   return request(`/admin/contestants${qs ? `?${qs}` : ""}`);
 }

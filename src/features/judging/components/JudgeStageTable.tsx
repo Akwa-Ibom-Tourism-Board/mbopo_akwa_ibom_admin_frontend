@@ -10,7 +10,7 @@ import {
   type Participant,
 } from "@/features/stages/utils/participants";
 import type { PhaseId } from "@/lib/phases";
-import { roundsOf } from "../data/mock-stages";
+import { VIDEO_ROUND_ID, roundsOf } from "../data/mock-stages";
 import { useMyPhaseScores } from "../api/hooks";
 import { BulkActionBar } from "./BulkActionBar";
 
@@ -28,7 +28,8 @@ export function JudgeStageTable({
 }) {
   const { user } = useAuth();
   const mine = useMyPhaseScores(user!.id, phaseId);
-  const rounds = roundsOf(phaseId);
+  // The video pitch isn't scored from here (see My Group).
+  const rounds = roundsOf(phaseId).filter((r) => r.id !== VIDEO_ROUND_ID);
   // Scoring is possible only while the stage is open AND results haven't been
   // submitted — submitting locks every judge's scores.
   const open = state.status === "open" && !state.resultsSubmittedAt;
@@ -36,6 +37,7 @@ export function JudgeStageTable({
   const progress = useMemo(() => {
     const map = new Map<string, { submitted: number; drafts: number }>();
     for (const s of mine.data ?? []) {
+      if (s.roundId === VIDEO_ROUND_ID) continue;
       const p = map.get(s.candidateId) ?? { submitted: 0, drafts: 0 };
       if (s.status === "submitted") p.submitted++;
       else p.drafts++;
@@ -45,6 +47,17 @@ export function JudgeStageTable({
   }, [mine.data]);
 
   const columns: DataTableColumn<Participant>[] = [
+    {
+      id: "group",
+      header: "Group",
+      sortValue: (r) => (r.candidate.inMyGroup ? 0 : 1),
+      cell: ({ candidate: c }) =>
+        c.inMyGroup ? (
+          <Badge $tone="primary">My group</Badge>
+        ) : (
+          (c.groupName ?? "—")
+        ),
+    },
     {
       id: "progress",
       header: "Your scoring",
@@ -69,7 +82,10 @@ export function JudgeStageTable({
     <StageCandidateTable
       rows={rows}
       extraColumns={columns}
-      isRowSelectable={(r) => open && inField(r.candidate, phaseId)}
+      // Disqualifying stays with the candidate's own group judges.
+      isRowSelectable={(r) =>
+        open && !!r.candidate.inMyGroup && inField(r.candidate, phaseId)
+      }
       bulkActions={
         open
           ? (selected, clear) => (

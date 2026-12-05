@@ -58,6 +58,8 @@ export interface Candidate {
   // contestant fetch.
   groupId?: string | null;
   groupName?: string | null;
+  // Judges only: whether this candidate is in one of their own groups.
+  inMyGroup?: boolean;
 
   // ── Details tier (candidates.viewDetails — Judge/Admin/Super Admin)
   stage?: CandidateStage | null;

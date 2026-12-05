@@ -5,7 +5,11 @@ import { EmptyState } from "@/shared/components";
 import { LoadingState } from "@/shared/ui";
 import { useCandidates } from "@/features/candidates/api/hooks";
 import { JudgeStageTable, ResultsPanel } from "@/features/judging";
-import { STAGES, roundsOf } from "@/features/judging/data/mock-stages";
+import {
+  STAGES,
+  VIDEO_ROUND_ID,
+  roundsOf,
+} from "@/features/judging/data/mock-stages";
 import { useCan } from "@/lib/rbac";
 import {
   getPhaseDef,
@@ -52,8 +56,19 @@ export function StagePage() {
   // by total contestants, not the unbounded applicant pool, so one large
   // fetch here is fine; this isn't the kind of list the backend pagination
   // work is about.
-  const candidates = useCandidates({ limit: 500 });
-  const contestants = candidates.data?.contestants;
+  // Judges see every submitted candidate in Auditions; later stages stay
+  // limited to their own group.
+  const judge = can("judging.access");
+  const candidates = useCandidates({
+    limit: 500,
+    ...(judge ? { scope: "all" as const } : {}),
+  });
+  const all = candidates.data?.contestants;
+  const contestants = useMemo(
+    () =>
+      judge && phaseId !== "auditions" ? all?.filter((c) => c.inMyGroup) : all,
+    [judge, phaseId, all],
+  );
 
   const valid = isPhaseId(phaseId);
   const scores = usePhaseScores(
@@ -117,6 +132,7 @@ export function StagePage() {
         {rounds.map((r) => (
           <li key={r.id}>
             {r.code} · {r.name.replace(/^Round \d — /, "")}
+            {judge && r.id === VIDEO_ROUND_ID ? " (scored under My Group)" : ""}
           </li>
         ))}
       </Rounds>

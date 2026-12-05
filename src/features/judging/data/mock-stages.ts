@@ -261,3 +261,7 @@ export function phaseOfRound(roundId: string): PhaseId | undefined {
   const m = /^s3-(r\d)$/.exec(roundId);
   return m ? (`gf-${m[1]}` as PhaseId) : undefined;
 }
+
+// Mirrors the backend: the video pitch is scored only by the candidate's own
+// group judges (under "My Group"); the rest of Auditions is open to all.
+export const VIDEO_ROUND_ID = "s1-video";

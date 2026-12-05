@@ -15,7 +15,11 @@ import {
   PricingPage,
   SponsorsAdminPage,
 } from "@/features/voting-content";
-import { CandidateScoringPage, LeaderboardPage } from "@/features/judging";
+import {
+  CandidateScoringPage,
+  LeaderboardPage,
+  MyGroupPage,
+} from "@/features/judging";
 import { StagePage } from "@/features/stages";
 import { GroupDetailPage, GroupsPage } from "@/features/groups";
 import { JudgingRedirect } from "./JudgingRedirect";
@@ -68,6 +72,11 @@ export function AppRoutes() {
           </Route>
 
           <Route element={<RoleGuard capability="judging.access" />}>
+            <Route path="/judging/my-group" element={<MyGroupPage />} />
+            <Route
+              path="/judging/my-group/:candidateId"
+              element={<CandidateScoringPage mode="video" />}
+            />
             <Route path="/judging" element={<JudgingRedirect />} />
             <Route
               path="/judging/:candidateId/score"

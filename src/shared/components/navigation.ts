@@ -1,6 +1,7 @@
 import {
   Activity,
   BellRing,
+  Clapperboard,
   Crown,
   MapPin,
   LayoutDashboard,
@@ -65,6 +66,13 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         label: "Participants",
         icon: Users,
         capability: "participants.view",
+      },
+      {
+        to: "/judging/my-group",
+        label: "My Group",
+        title: "My Group · Profiles & Videos",
+        icon: Clapperboard,
+        capability: "judging.score",
       },
       {
         to: "/judging/leaderboard",

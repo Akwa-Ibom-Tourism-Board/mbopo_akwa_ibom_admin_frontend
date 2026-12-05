@@ -31,7 +31,7 @@ import { media } from "@/theme";
 import { CriteriaRubric } from "../components/CriteriaRubric";
 import { ScoreForm } from "../components/ScoreForm";
 import { ZoomableThumb } from "../components/ZoomableThumb";
-import { roundsOf } from "../data/mock-stages";
+import { VIDEO_ROUND_ID, roundsOf } from "../data/mock-stages";
 import { useMyCandidateScores } from "../api/hooks";
 
 const Back = styled(Link)`
@@ -209,14 +209,24 @@ const Warn = styled.p`
   font-weight: 600;
 `;
 
-export function CandidateScoringPage() {
+// mode "video": reached from My Group — only the video pitch, only for the
+// judge's own group. Default mode is the stage view, which in Auditions
+// covers every round except the video.
+export function CandidateScoringPage({
+  mode = "stage",
+}: {
+  mode?: "stage" | "video";
+}) {
+  const video = mode === "video";
   const { candidateId = "" } = useParams();
   const { user } = useAuth();
   const judgeId = user!.id;
   const { data: c, isLoading } = useCandidate(candidateId);
   const myScores = useMyCandidateScores(judgeId, candidateId);
   const [roundId, setRoundId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"profile" | "score">("profile");
+  const [tab, setTab] = useState<"profile" | "score">(
+    video ? "score" : "profile",
+  );
   const states = usePhaseStates().data;
 
   if (isLoading || myScores.isLoading) return <LoadingState />;
@@ -238,9 +248,20 @@ export function CandidateScoringPage() {
       />
     );
   }
-  const phase = c.phase;
+  if (video && !c.inMyGroup) {
+    return (
+      <EmptyState
+        icon={<SearchX size={26} />}
+        title="Not in your group"
+        message="Only judges in this candidate's group can score the video pitch."
+      />
+    );
+  }
+  const phase = video ? "auditions" : c.phase;
 
-  const rounds = roundsOf(phase);
+  const rounds = roundsOf(phase).filter(
+    (r) => (r.id === VIDEO_ROUND_ID) === video || phase !== "auditions",
+  );
   const phaseState = states?.find((st) => st.phaseId === phase);
   const index = Math.max(
     0,
@@ -260,9 +281,12 @@ export function CandidateScoringPage() {
           ? `Results for ${phaseTitle(phase)} have been submitted — scores are locked.`
           : undefined;
   const competing = candidateInField(c, phase);
-  const locked = !phaseState || !!stageLocked || !competing;
-  const lockReason =
-    c.candidateStatus === "winner"
+  // Grand Finale rounds stay with the candidate's own group.
+  const outsideGroup = phase !== "auditions" && !c.inMyGroup;
+  const locked = !phaseState || !!stageLocked || !competing || outsideGroup;
+  const lockReason = outsideGroup
+    ? "This candidate isn't in any of your groups, so you can't score them in this stage."
+    : c.candidateStatus === "winner"
       ? "This candidate has been crowned winner; scoring is closed."
       : c.candidateStatus === "eliminated"
         ? `Eliminated${c.eliminatedAtPhase ? ` (${phaseTitle(c.eliminatedAtPhase)})` : ""}. Scoring is closed.`
@@ -287,8 +311,8 @@ export function CandidateScoringPage() {
 
   return (
     <>
-      <Back to={`/stages/${phase}`}>
-        <ArrowLeft size={16} /> {phaseTitle(phase)}
+      <Back to={video ? "/judging/my-group" : `/stages/${phase}`}>
+        <ArrowLeft size={16} /> {video ? "My Group" : phaseTitle(phase)}
       </Back>
 
       <MobileTabs role="tablist">
@@ -412,7 +436,7 @@ export function CandidateScoringPage() {
         <Panel $show={tab === "score"}>
           <Card>
             <CardHeader>
-              <CardTitle>{phaseTitle(phase)}</CardTitle>
+              <CardTitle>{video ? "Video pitch" : phaseTitle(phase)}</CardTitle>
             </CardHeader>
             <CardContent>
               {locked && lockReason && (
@@ -420,6 +444,21 @@ export function CandidateScoringPage() {
                   <TriangleAlert size={16} />
                   {lockReason}
                 </Warn>
+              )}
+
+              {!video && phase === "auditions" && (
+                <Small>
+                  {c.inMyGroup ? (
+                    <>
+                      The video pitch is scored separately.{" "}
+                      <Link to={`/judging/my-group/${c.id}`}>
+                        Score {c.name}'s video
+                      </Link>
+                    </>
+                  ) : (
+                    "The video pitch is scored only by the judges of this candidate's group."
+                  )}
+                </Small>
               )}
 
               <RoundTabs role="tablist">
@@ -457,7 +496,13 @@ export function CandidateScoringPage() {
               </RoundTabs>
 
               <CriteriaRubric round={round} />
-              {round.id === "s1-video" && c.videoPitchUrl && (
+              {video && !c.videoPitchUrl && (
+                <Warn>
+                  <TriangleAlert size={16} />
+                  This candidate hasn't submitted a video pitch.
+                </Warn>
+              )}
+              {round.id === VIDEO_ROUND_ID && c.videoPitchUrl && (
                 <PitchPlayer
                   url={c.videoPitchUrl}
                   title={`${c.name} video pitch`}
@@ -469,7 +514,7 @@ export function CandidateScoringPage() {
                 judgeId={judgeId}
                 candidateId={c.id}
                 existing={existing}
-                disabled={locked}
+                disabled={locked || (video && !c.videoPitchUrl && !existing)}
               />
             </CardContent>
           </Card>
