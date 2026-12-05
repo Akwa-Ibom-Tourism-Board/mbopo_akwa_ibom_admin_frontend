@@ -90,6 +90,8 @@ export interface ScoreFormProps {
   candidateId: string;
   existing?: Score;
   disabled?: boolean;
+  // Overrides how the score is saved (admins entering for a judge).
+  saveWith?: Parameters<typeof useSaveScore>[0];
 }
 
 // One round's scoring form. The parent keys it by (candidate, round) so local
@@ -101,8 +103,9 @@ export function ScoreForm({
   candidateId,
   existing,
   disabled,
+  saveWith,
 }: ScoreFormProps) {
-  const save = useSaveScore();
+  const save = useSaveScore(saveWith);
   const [values, setValues] = useState<Record<string, number>>(
     existing?.values ?? {},
   );
@@ -131,7 +134,7 @@ export function ScoreForm({
       {
         onSuccess: () =>
           toast.success(status === "draft" ? "Draft saved" : "Score submitted"),
-        onError: () => toast.error("Couldn't save the score"),
+        onError: (e) => toast.error(e.message || "Couldn't save the score"),
       },
     );
 

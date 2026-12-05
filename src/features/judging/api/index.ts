@@ -75,6 +75,40 @@ export async function saveScore(
   return fromBackendScore(saved);
 }
 
+export interface EntryJudge {
+  id: string;
+  name: string;
+  inGroup: boolean;
+}
+
+// Admin / Super Admin: entering a judge's Auditions score sheet for them.
+export async function getScoreEntry(
+  candidateId: string,
+): Promise<{ judges: EntryJudge[]; scores: Score[] }> {
+  const data = await request<{ judges: EntryJudge[]; scores: BackendScore[] }>(
+    `/admin/judging/scores/entry/${candidateId}`,
+  );
+  return { judges: data.judges, scores: data.scores.map(fromBackendScore) };
+}
+
+export async function enterScore(
+  input: Omit<Score, "updatedAt">,
+): Promise<Score> {
+  const saved = await request<BackendScore>("/admin/judging/scores/entry", {
+    method: "POST",
+    body: JSON.stringify({
+      judgeId: input.judgeId,
+      applicationId: input.candidateId,
+      roundId: input.roundId,
+      values: input.values,
+      status: input.status,
+      question: input.question,
+      cause: input.cause,
+    }),
+  });
+  return fromBackendScore(saved);
+}
+
 export async function disqualifyCandidates(
   ids: string[],
   reason: string,

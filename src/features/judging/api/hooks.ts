@@ -9,6 +9,7 @@ import {
   getLeaderboard,
   getMyScores,
   getResultsStandings,
+  getScoreEntry,
   reopenStage,
   resetStage,
   saveScore,
@@ -67,10 +68,17 @@ export function useInvalidateJudging() {
     ]);
 }
 
-export function useSaveScore() {
+export function useSaveScore(mutationFn: typeof saveScore = saveScore) {
   const invalidate = useInvalidateJudging();
-  return useMutation({ mutationFn: saveScore, onSuccess: invalidate });
+  return useMutation({ mutationFn, onSuccess: invalidate });
 }
+
+export const useScoreEntry = (candidateId: string) =>
+  useQuery({
+    queryKey: ["judging", "entry", candidateId],
+    queryFn: () => getScoreEntry(candidateId),
+    enabled: !!candidateId,
+  });
 
 export function useDisqualify() {
   const invalidate = useInvalidateJudging();

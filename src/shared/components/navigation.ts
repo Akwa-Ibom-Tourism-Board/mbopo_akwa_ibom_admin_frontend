@@ -2,6 +2,7 @@ import {
   Activity,
   BellRing,
   Clapperboard,
+  ClipboardPen,
   Crown,
   MapPin,
   LayoutDashboard,
@@ -96,6 +97,18 @@ export const NAV_GROUPS: NavGroupConfig[] = [
         children: PHASES.filter((p) => p.group === "Grand Finale").map((p) =>
           stageItem(p.id, undefined),
         ),
+      },
+    ],
+  },
+  {
+    label: "Scoring",
+    items: [
+      {
+        to: "/scores/enter",
+        label: "Enter Scores",
+        title: "Enter Judges' Scores",
+        icon: ClipboardPen,
+        capability: "scores.enter",
       },
     ],
   },

@@ -19,6 +19,7 @@ import {
   CandidateScoringPage,
   LeaderboardPage,
   MyGroupPage,
+  ScoreEntryPage,
 } from "@/features/judging";
 import { StagePage } from "@/features/stages";
 import { GroupDetailPage, GroupsPage } from "@/features/groups";
@@ -71,6 +72,9 @@ export function AppRoutes() {
             <Route path="/stages/:phaseId" element={<StagePage />} />
           </Route>
 
+          <Route element={<RoleGuard capability="scores.enter" />}>
+            <Route path="/scores/enter" element={<ScoreEntryPage />} />
+          </Route>
           <Route element={<RoleGuard capability="judging.access" />}>
             <Route path="/judging/my-group" element={<MyGroupPage />} />
             <Route

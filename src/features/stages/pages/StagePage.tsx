@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import styled from "styled-components";
 import { SearchX, Users } from "lucide-react";
 import { EmptyState } from "@/shared/components";
-import { LoadingState } from "@/shared/ui";
+import { Button, LoadingState } from "@/shared/ui";
 import { useCandidates } from "@/features/candidates/api/hooks";
 import { JudgeStageTable, ResultsPanel } from "@/features/judging";
 import {
@@ -20,11 +20,11 @@ import {
   type PhaseId,
 } from "@/lib/phases";
 import { fmtScore, usePhaseScores } from "@/features/judging/api/adminScores";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { usePhaseStates } from "../api/hooks";
 import { StageCandidateTable } from "../components/StageCandidateTable";
 import { StageHeader } from "../components/StageHeader";
-import { participantsOf } from "../utils/participants";
+import { inField, participantsOf } from "../utils/participants";
 
 const Rounds = styled.ul`
   display: flex;
@@ -107,6 +107,11 @@ export function StagePage() {
     .map((s) => s.phaseId);
   const incoming = rows.filter((r) => r.outcome === "incoming").length;
   const rounds = roundsOf(phaseId);
+  const canEnter =
+    can("scores.enter") &&
+    phaseId === "auditions" &&
+    state.status === "open" &&
+    !state.resultsSubmittedAt;
 
   const emptyMessage =
     state.status === "pending"
@@ -139,6 +144,13 @@ export function StagePage() {
       {(can("judging.access") || can("stages.close")) &&
         state.status === "open" &&
         rows.length > 0 && <ResultsPanel phaseId={phaseId} state={state} />}
+      {canEnter && rows.length > 0 && (
+        <p style={{ margin: "0 0 16px" }}>
+          <Button asChild>
+            <Link to="/scores/enter">Enter judges' scores</Link>
+          </Button>
+        </p>
+      )}
       {rows.length === 0 ? (
         <EmptyState icon={<Users size={26} />} message={emptyMessage} />
       ) : can("judging.access") ? (
@@ -147,6 +159,18 @@ export function StagePage() {
         <StageCandidateTable
           rows={rows}
           detailTab="scores"
+          rowActions={
+            canEnter
+              ? (r) =>
+                  inField(r.candidate, phaseId) ? (
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={`/scores/enter?candidate=${r.candidate.id}`}>
+                        Enter scores
+                      </Link>
+                    </Button>
+                  ) : null
+              : undefined
+          }
           extraColumns={[
             {
               id: "total",
