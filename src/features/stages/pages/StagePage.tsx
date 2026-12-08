@@ -75,6 +75,16 @@ export function StagePage() {
     phaseId as PhaseId,
     valid && can("scores.view"),
   );
+  // Candidates at least one judge has submitted scores for.
+  const scoredIds = useMemo(
+    () =>
+      new Set(
+        Object.entries(scores.data ?? {})
+          .filter(([, s]) => s.total != null)
+          .map(([id]) => id),
+      ),
+    [scores.data],
+  );
   const rows = useMemo(
     () => (valid && contestants ? participantsOf(phaseId, contestants) : []),
     [valid, phaseId, contestants],
@@ -158,6 +168,9 @@ export function StagePage() {
       ) : can("scores.view") ? (
         <StageCandidateTable
           rows={rows}
+          phaseId={phaseId}
+          scoredIds={scoredIds}
+          scoredLabels={{ yes: "Scored by a judge", no: "Not scored yet" }}
           detailTab="scores"
           rowActions={
             canEnter
@@ -196,7 +209,7 @@ export function StagePage() {
           ]}
         />
       ) : (
-        <StageCandidateTable rows={rows} />
+        <StageCandidateTable rows={rows} phaseId={phaseId} />
       )}
     </>
   );

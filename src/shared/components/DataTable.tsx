@@ -29,6 +29,8 @@ export interface DataTableColumn<T> {
   // page of rows in memory, so sorting them in the browser would silently
   // sort just that page instead of the whole list.
   sortValue?: (row: T) => string | number;
+  // Drops this column on phones — show its content elsewhere (e.g. under the name).
+  hideOnMobile?: boolean;
 }
 
 export interface DataTableProps<T> {
@@ -45,6 +47,13 @@ export interface DataTableProps<T> {
   // Filter controls (Selects etc.) rendered next to the search box. Filtering
   // itself is the parent's job — pass the already-filtered rows.
   filters?: ReactNode;
+  // Rendered in a strip under the toolbar (an expandable filter panel, or
+  // chips for the active filters).
+  filterPanel?: ReactNode;
+  // Phone layout: don't force a wide table that scrolls sideways.
+  compactOnMobile?: boolean;
+  // Remember the search, sort and page when the user leaves and comes back.
+  persistKey?: string;
   // Setting this turns on the checkbox column and bulk-action bar. Selection
   // is always scoped to the rows currently rendered — "this page" when
   // `server` is set.
@@ -91,6 +100,9 @@ export function DataTable<T>({
   searchText,
   searchPlaceholder = "Search…",
   filters,
+  filterPanel,
+  compactOnMobile,
+  persistKey,
   bulkActions,
   rowActions,
   onRowClick,
@@ -100,11 +112,27 @@ export function DataTable<T>({
   server,
 }: DataTableProps<T>) {
   const isServer = !!server;
-  const [query, setQuery] = useState("");
+  const saved = useRef<{
+    query?: string;
+    sort?: { id: string; dir: "asc" | "desc" } | null;
+    page?: number;
+  } | null>(null);
+  if (saved.current === null) {
+    try {
+      saved.current = persistKey
+        ? JSON.parse(sessionStorage.getItem(`dt:${persistKey}`) ?? "{}")
+        : {};
+    } catch {
+      saved.current = {};
+    }
+  }
+  const [query, setQuery] = useState(saved.current?.query ?? "");
   const [sort, setSort] = useState<{ id: string; dir: "asc" | "desc" } | null>(
-    null,
+    saved.current?.sort ?? null,
   );
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(saved.current?.page ?? 0);
+  // The page reset below must not undo a page we just restored.
+  const keepRestoredPage = useRef((saved.current?.page ?? 0) > 0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -156,8 +184,23 @@ export function DataTable<T>({
   // no longer in the data so a bulk action never hits a hidden row.
   useEffect(() => {
     if (isServer) return;
+    if (keepRestoredPage.current) {
+      keepRestoredPage.current = false;
+      return;
+    }
     setPage(0);
   }, [isServer, query, rows]);
+  useEffect(() => {
+    if (!persistKey || isServer) return;
+    try {
+      sessionStorage.setItem(
+        `dt:${persistKey}`,
+        JSON.stringify({ query, sort, page }),
+      );
+    } catch {
+      /* not remembered */
+    }
+  }, [persistKey, isServer, query, sort, page]);
   useEffect(() => {
     if (!rows) return;
     const ids = new Set(rows.map(getRowId));
@@ -232,6 +275,7 @@ export function DataTable<T>({
           {filters && <Filters>{filters}</Filters>}
         </Toolbar>
       )}
+      {filterPanel}
 
       {bulkActions && selectedRows.length > 0 && (
         <BulkBar>
@@ -241,7 +285,7 @@ export function DataTable<T>({
       )}
 
       <Scroll $busy={isServer && server.isFetching}>
-        <Table>
+        <Table $compact={compactOnMobile}>
           <thead>
             <tr>
               {bulkActions && (
@@ -266,6 +310,7 @@ export function DataTable<T>({
                 return (
                   <Th
                     key={c.id}
+                    $hideOnMobile={c.hideOnMobile}
                     aria-sort={
                       active
                         ? sort!.dir === "asc"
@@ -333,7 +378,9 @@ export function DataTable<T>({
                       </CheckCell>
                     )}
                     {columns.map((c) => (
-                      <Td key={c.id}>{c.cell(row)}</Td>
+                      <Td key={c.id} $hideOnMobile={c.hideOnMobile}>
+                        {c.cell(row)}
+                      </Td>
                     ))}
                     {rowActions && (
                       <Td

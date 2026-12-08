@@ -36,7 +36,7 @@ import {
   Tabs,
   type TabItem,
 } from "@/shared/components";
-import { phaseTitle } from "@/lib/phases";
+import { isPhaseId, phaseTitle } from "@/lib/phases";
 import { useCan } from "@/lib/rbac";
 import { friendlyMessage } from "@/lib/http";
 import { media } from "@/theme";
@@ -155,7 +155,7 @@ const ALL_TABS: TabItem<TabId>[] = [
 ];
 
 export function ParticipantDetailPage() {
-  const { id } = useParams();
+  const { id, phaseId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const { data: c, isLoading } = useParticipant(id);
@@ -215,8 +215,17 @@ export function ParticipantDetailPage() {
   // shared link to this page still falls back cleanly. Only trust it if it
   // actually points back into the participants list.
   const cameFrom = (location.state as { from?: string } | null)?.from;
-  const backTo =
-    cameFrom && cameFrom.startsWith("/participants")
+  // Opened from a stage page (/stages/:phaseId/participants/:id): "back"
+  // returns to that stage — same filters, page and place — never to the
+  // participants list.
+  const stage = isPhaseId(phaseId) ? phaseId : null;
+  const stageBack = stage ? `/stages/${stage}` : null;
+  const backLabel = stage ? phaseTitle(stage) : "All participants";
+  const backTo = stageBack
+    ? cameFrom && cameFrom.startsWith(stageBack)
+      ? cameFrom
+      : stageBack
+    : cameFrom && cameFrom.startsWith("/participants")
       ? cameFrom
       : `/participants/${
           c
@@ -233,7 +242,7 @@ export function ParticipantDetailPage() {
     return (
       <>
         <Back to={backTo}>
-          <ArrowLeft size={16} /> All participants
+          <ArrowLeft size={16} /> {backLabel}
         </Back>
         <EmptyState
           icon={<SearchX size={26} />}
@@ -241,7 +250,7 @@ export function ParticipantDetailPage() {
           message="We couldn't find that participant."
           action={
             <Button asChild>
-              <Link to={backTo}>Back to participants</Link>
+              <Link to={backTo}>Back to {backLabel}</Link>
             </Button>
           }
         />
@@ -255,7 +264,7 @@ export function ParticipantDetailPage() {
     return (
       <>
         <Back to={backTo}>
-          <ArrowLeft size={16} /> All participants
+          <ArrowLeft size={16} /> {backLabel}
         </Back>
         <MediaTitle>{c.name}</MediaTitle>
         <CandidateProfilePanel key={c.applicantId} candidate={c} editable />
@@ -275,7 +284,7 @@ export function ParticipantDetailPage() {
         }}
       >
         <Back to={backTo}>
-          <ArrowLeft size={16} /> All participants
+          <ArrowLeft size={16} /> {backLabel}
         </Back>
         <div
           style={{

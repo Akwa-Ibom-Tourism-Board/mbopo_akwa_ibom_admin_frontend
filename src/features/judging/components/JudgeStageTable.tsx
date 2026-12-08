@@ -46,10 +46,22 @@ export function JudgeStageTable({
     return map;
   }, [mine.data]);
 
+  // Candidates this judge has submitted at least one score for.
+  const scoredIds = useMemo(
+    () =>
+      new Set(
+        [...progress.entries()]
+          .filter(([, p]) => p.submitted > 0)
+          .map(([id]) => id),
+      ),
+    [progress],
+  );
+
   const columns: DataTableColumn<Participant>[] = [
     {
       id: "group",
       header: "Group",
+      hideOnMobile: true,
       sortValue: (r) => (r.candidate.inMyGroup ? 0 : 1),
       cell: ({ candidate: c }) =>
         c.inMyGroup ? (
@@ -81,6 +93,9 @@ export function JudgeStageTable({
   return (
     <StageCandidateTable
       rows={rows}
+      phaseId={phaseId}
+      scoredIds={scoredIds}
+      scoredLabels={{ yes: "Scored by me", no: "Not scored by me" }}
       extraColumns={columns}
       // Disqualifying stays with the candidate's own group judges.
       isRowSelectable={(r) =>

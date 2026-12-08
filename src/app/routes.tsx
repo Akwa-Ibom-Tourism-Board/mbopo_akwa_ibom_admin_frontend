@@ -66,6 +66,12 @@ export function AppRoutes() {
               path="/participants/:id"
               element={<ParticipantDetailPage />}
             />
+            {/* The same page, reached from a stage list: "back" returns to
+                that stage instead of the participants list. */}
+            <Route
+              path="/stages/:phaseId/participants/:id"
+              element={<ParticipantDetailPage />}
+            />
           </Route>
 
           <Route element={<RoleGuard capability="stages.view" />}>
