@@ -6,7 +6,11 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { setUnauthorizedHandler, friendlyMessage } from "@/lib/http";
+import {
+  setUnauthorizedHandler,
+  friendlyMessage,
+  isConnectivityError,
+} from "@/lib/http";
 import { localStore, STORAGE_KEYS } from "@/lib/storage";
 import { AuthContext } from "./AuthContext";
 import {
@@ -36,7 +40,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!loading) return;
     fetchMe()
       .then(setUser)
-      .catch(() => {
+      .catch((error) => {
+        // Can't reach the server (or it's down): that says nothing about
+        // whether the session is valid, so don't sign anyone out for it —
+        // the connection notice explains what's wrong.
+        if (isConnectivityError(error)) return;
         clearSession();
         setUser(null);
       })
@@ -72,7 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         return {
           ok: false as const,
-          error: friendlyMessage(error, "Incorrect email or password."),
+          error: friendlyMessage(
+            error,
+            "We couldn't sign you in. Please try again.",
+          ),
         };
       }
     },
