@@ -15,7 +15,11 @@ export function PhaseBadge({ phase }: { phase: PhaseId | null | undefined }) {
   return <Badge $tone="secondary">{phaseTitle(phase)}</Badge>;
 }
 
-export function StatusBadge({ status }: { status: CandidateStatus | null | undefined }) {
+export function StatusBadge({
+  status,
+}: {
+  status: CandidateStatus | null | undefined;
+}) {
   if (!status) return <Badge $tone="neutral">—</Badge>;
   return <Badge $tone={STATUS_TONE[status]}>{STATUS_LABELS[status]}</Badge>;
 }

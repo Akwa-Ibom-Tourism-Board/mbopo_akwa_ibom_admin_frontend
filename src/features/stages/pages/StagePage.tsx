@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import styled from "styled-components";
-import { SearchX, Users } from "lucide-react";
+import { FileStack, SearchX, Users } from "lucide-react";
+import { CompileProfilesDialog } from "@/features/compilation/CompileProfilesDialog";
 import { EmptyState } from "@/shared/components";
 import { Button, LoadingState } from "@/shared/ui";
 import { useCandidates } from "@/features/candidates/api/hooks";
@@ -70,6 +71,7 @@ export function StagePage() {
     [judge, phaseId, all],
   );
 
+  const [compiling, setCompiling] = useState(false);
   const valid = isPhaseId(phaseId);
   const scores = usePhaseScores(
     phaseId as PhaseId,
@@ -123,6 +125,9 @@ export function StagePage() {
     state.status === "open" &&
     !state.resultsSubmittedAt;
 
+  const canCompile =
+    !judge && can("candidates.editDetails") && can("scores.view");
+
   const emptyMessage =
     state.status === "pending"
       ? prev && !prevClosed
@@ -154,12 +159,35 @@ export function StagePage() {
       {(can("judging.access") || can("stages.close")) &&
         state.status === "open" &&
         rows.length > 0 && <ResultsPanel phaseId={phaseId} state={state} />}
-      {canEnter && rows.length > 0 && (
-        <p style={{ margin: "0 0 16px" }}>
-          <Button asChild>
-            <Link to="/scores/enter">Enter judges' scores</Link>
-          </Button>
+      {(canEnter || canCompile) && rows.length > 0 && (
+        <p
+          style={{
+            margin: "0 0 16px",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 8,
+          }}
+        >
+          {canEnter && (
+            <Button asChild>
+              <Link to="/scores/enter">Enter judges' scores</Link>
+            </Button>
+          )}
+          {canCompile && (
+            <Button variant="outline" onClick={() => setCompiling(true)}>
+              <FileStack size={16} /> Compile profiles
+            </Button>
+          )}
         </p>
+      )}
+      {canCompile && (
+        <CompileProfilesDialog
+          open={compiling}
+          onOpenChange={setCompiling}
+          rows={rows}
+          scores={scores.data}
+          stageTitle={phaseTitle(phaseId)}
+        />
       )}
       {rows.length === 0 ? (
         <EmptyState icon={<Users size={26} />} message={emptyMessage} />

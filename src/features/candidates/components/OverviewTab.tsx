@@ -16,6 +16,7 @@ import {
   occupationLabel,
 } from "../utils/derive";
 import { FactCard } from "./Facts";
+import { RepresentingLgaField } from "./RepresentingLgaField";
 import { PitchPlayer } from "./MediaPlayers";
 
 const Layout = styled.div`
@@ -68,6 +69,21 @@ export function OverviewTab({ candidate: c }: { candidate: Participant }) {
           emptyLabel={emptyLabel}
           facts={[
             { label: "Local government", value: c.lga },
+            ...(c.status === "submitted" && c.id
+              ? [
+                  {
+                    label: "Representing",
+                    value: (
+                      <RepresentingLgaField
+                        candidateId={c.id}
+                        value={c.representingLga}
+                        ownLga={c.lga}
+                        editable={can("candidates.editDetails")}
+                      />
+                    ),
+                  },
+                ]
+              : []),
             { label: "District", value: c.senatorialDistrict },
             {
               label: "Age",

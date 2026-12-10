@@ -82,7 +82,11 @@ function postToCloudinary(
       try {
         body = JSON.parse(xhr.responseText);
       } catch {
-        reject(new CloudinaryUploadError("Cloudinary returned an unexpected response."));
+        reject(
+          new CloudinaryUploadError(
+            "Cloudinary returned an unexpected response.",
+          ),
+        );
         return;
       }
 
@@ -98,7 +102,8 @@ function postToCloudinary(
       });
     };
 
-    xhr.onerror = () => reject(new CloudinaryUploadError("Network error during upload."));
+    xhr.onerror = () =>
+      reject(new CloudinaryUploadError("Network error during upload."));
     xhr.onabort = () => reject(new CloudinaryUploadError("Upload cancelled."));
 
     xhr.send(formData);
@@ -111,14 +116,18 @@ export async function uploadCandidatePhoto(
   file: File | Blob,
   options: UploadToCloudinaryOptions = {},
 ): Promise<CloudinaryUploadResult> {
-  const signed = await request<SignedUpload>(`/admin/contestants/${candidateId}/photo-signature`, {
-    method: "POST",
-  });
+  const signed = await request<SignedUpload>(
+    `/admin/contestants/${candidateId}/photo-signature`,
+    {
+      method: "POST",
+    },
+  );
 
   return postToCloudinary(signed, file, options);
 }
 
-export type DocumentField = "certificateOfOrigin" | "fullImage" | "fullImage2" | "videoPitch";
+export type DocumentField =
+  "certificateOfOrigin" | "fullImage" | "fullImage2" | "videoPitch";
 
 /** Admin replacing one of a candidate's own documents — see POST /admin/contestants/:id/document-signature. */
 export async function uploadCandidateDocument(
@@ -151,10 +160,26 @@ export async function uploadVotingContentImage(
   file: File | Blob,
   options: UploadToCloudinaryOptions = {},
 ): Promise<CloudinaryUploadResult> {
-  const signed = await request<SignedUpload>("/admin/voting-content/upload-signature", {
-    method: "POST",
-    body: JSON.stringify({ scope, id, slot: crypto.randomUUID() }),
-  });
+  const signed = await request<SignedUpload>(
+    "/admin/voting-content/upload-signature",
+    {
+      method: "POST",
+      body: JSON.stringify({ scope, id, slot: crypto.randomUUID() }),
+    },
+  );
 
+  return postToCloudinary(signed, file, options);
+}
+
+/** Admin replacing a contestant's profile photo — see POST /admin/contestants/:id/avatar-signature. */
+export async function uploadContestantAvatar(
+  candidateId: string,
+  file: File | Blob,
+  options: UploadToCloudinaryOptions = {},
+): Promise<CloudinaryUploadResult> {
+  const signed = await request<SignedUpload>(
+    `/admin/contestants/${candidateId}/avatar-signature`,
+    { method: "POST" },
+  );
   return postToCloudinary(signed, file, options);
 }

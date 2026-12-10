@@ -59,7 +59,11 @@ const List = styled.ul`
 
 const dayLabel = (iso: string) => {
   const d = parseISO(iso);
-  return isToday(d) ? "Today" : isYesterday(d) ? "Yesterday" : format(d, "EEEE, d MMM yyyy");
+  return isToday(d)
+    ? "Today"
+    : isYesterday(d)
+      ? "Yesterday"
+      : format(d, "EEEE, d MMM yyyy");
 };
 
 function Who({ e }: { e: CandidateEvent }) {

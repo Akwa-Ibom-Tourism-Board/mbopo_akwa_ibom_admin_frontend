@@ -10,6 +10,7 @@ import styled from "styled-components";
 import {
   ArrowLeft,
   Ban,
+  Camera,
   Mail,
   MoreHorizontal,
   Pencil,
@@ -62,6 +63,7 @@ import { DocumentsTab } from "@/features/candidates/components/DocumentsTab";
 import { UploadDocumentDialog } from "@/features/candidates/components/UploadDocumentDialog";
 import type { DocumentSlot } from "@/features/candidates/data/documents";
 import { OverviewTab } from "@/features/candidates/components/OverviewTab";
+import { AvatarEditorDialog } from "@/features/candidates/components/AvatarEditorDialog";
 
 const Back = styled(Link)`
   display: inline-flex;
@@ -105,6 +107,52 @@ const Hero = styled.div`
     margin: 0 0 6px;
     font-family: ${({ theme }) => theme.fonts.display};
     font-size: 1.75rem;
+  }
+`;
+
+// The hero photo as a button: a camera overlay appears on hover/focus, and
+// stays visible on touch screens where there is no hover.
+const PhotoButton = styled.button`
+  position: relative;
+  flex-shrink: 0;
+  width: 120px;
+  height: 120px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: ${({ theme }) => theme.radii["2xl"]};
+  background: ${({ theme }) => theme.colors.muted.DEFAULT};
+  cursor: pointer;
+
+  img {
+    display: block;
+  }
+
+  span {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 4px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  &:hover span,
+  &:focus-visible span {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    span {
+      opacity: 1;
+    }
   }
 `;
 
@@ -165,6 +213,7 @@ export function ParticipantDetailPage() {
   const [editing, setEditing] = useState<SectionId | null>(null);
   const [uploading, setUploading] = useState<DocumentSlot | null>(null);
   const [messaging, setMessaging] = useState(false);
+  const [editingPhoto, setEditingPhoto] = useState(false);
   const [confirmingSubmit, setConfirmingSubmit] = useState(false);
   const [skipChecks, setSkipChecks] = useState(false);
   const [confirmingActive, setConfirmingActive] = useState(false);
@@ -182,6 +231,7 @@ export function ParticipantDetailPage() {
   const canSeeActivity = can("candidates.viewActivity") && isSubmitted;
   const canSeeScores = can("scores.view") && isSubmitted;
   const canEdit = can("candidates.editDetails") && isSubmitted;
+  const canEditPhoto = canEdit && !!c?.id;
   const canMessage = can("participants.message");
   // Staff submitting on behalf of someone who can't finish the process
   // themselves — only makes sense for a draft that's actually started.
@@ -356,7 +406,20 @@ export function ParticipantDetailPage() {
       </div>
 
       <Hero>
-        <img src={c.photo ?? undefined} alt={c.name} />
+        {canEditPhoto ? (
+          <PhotoButton
+            type="button"
+            onClick={() => setEditingPhoto(true)}
+            aria-label={`Change ${c.name}'s profile photo`}
+          >
+            <img src={c.photo ?? undefined} alt={c.name} />
+            <span>
+              <Camera size={18} /> Change photo
+            </span>
+          </PhotoButton>
+        ) : (
+          <img src={c.photo ?? undefined} alt={c.name} />
+        )}
         <div>
           <h2>{c.name}</h2>
           <Badges>
@@ -373,6 +436,13 @@ export function ParticipantDetailPage() {
               </Badge>
             )}
             {c.lga && <Badge>{c.lga}</Badge>}
+            {isSubmitted &&
+              c.representingLga &&
+              c.representingLga !== c.lga && (
+                <Badge $tone="secondary">
+                  Representing {c.representingLga}
+                </Badge>
+              )}
             {c.senatorialDistrict && <Badge>{c.senatorialDistrict}</Badge>}
             {!c.active && <Badge $tone="danger">Account disabled</Badge>}
           </Badges>
@@ -390,6 +460,15 @@ export function ParticipantDetailPage() {
           )}
         </div>
       </Hero>
+      {canEditPhoto && c.id && (
+        <AvatarEditorDialog
+          candidateId={c.id}
+          candidateName={c.name}
+          currentPhoto={c.photo}
+          open={editingPhoto}
+          onOpenChange={setEditingPhoto}
+        />
+      )}
       {canMessage && (
         <MessageParticipantDialog
           participantId={c.applicantId}

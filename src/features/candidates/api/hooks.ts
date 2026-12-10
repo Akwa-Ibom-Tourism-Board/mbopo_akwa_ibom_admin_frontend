@@ -5,6 +5,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  changeContestantAvatar,
+  setRepresentingLga,
   getCandidate,
   getCandidateEvents,
   getCandidates,
@@ -119,4 +121,37 @@ export function useUploadCandidateDocument(id: string) {
         qc.invalidateQueries({ queryKey: ["activity"] }),
       ]),
   });
+}
+
+// Anything that changes how a contestant looks or is labelled shows up in
+// lists, stage pages, groups and their own page — refresh all of them.
+function useRefreshContestants() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: candidateKeys.all }),
+      qc.invalidateQueries({ queryKey: ["participants"] }),
+      qc.invalidateQueries({ queryKey: ["groups"] }),
+      qc.invalidateQueries({ queryKey: ["judging"] }),
+      qc.invalidateQueries({ queryKey: ["activity"] }),
+    ]);
+}
+
+export function useChangeContestantAvatar(id: string) {
+  const refresh = useRefreshContestants();
+  return useMutation({
+    mutationFn: ({
+      image,
+      onProgress,
+    }: {
+      image: Blob;
+      onProgress?: (percent: number) => void;
+    }) => changeContestantAvatar(id, image, onProgress),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetRepresentingLga() {
+  const refresh = useRefreshContestants();
+  return useMutation({ mutationFn: setRepresentingLga, onSuccess: refresh });
 }

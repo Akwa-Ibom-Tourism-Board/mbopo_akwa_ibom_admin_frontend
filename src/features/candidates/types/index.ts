@@ -44,6 +44,8 @@ export interface Candidate {
   active: boolean;
   photo: string | null;
   lga: Lga | null;
+  // The LGA they represent in the competition (their own unless changed).
+  representingLga?: string | null;
   senatorialDistrict?: SenatorialDistrict;
   status: ApplicationStatus;
   referenceCode: string | null;

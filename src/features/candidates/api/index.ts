@@ -1,5 +1,8 @@
 import { request, downloadFile } from "@/lib/http";
-import { uploadCandidateDocument as uploadDocumentToCloudinary } from "@/lib/cloudinary";
+import {
+  uploadCandidateDocument as uploadDocumentToCloudinary,
+  uploadContestantAvatar,
+} from "@/lib/cloudinary";
 import { LGA_TO_DISTRICT } from "@/lib/constants";
 import type { PageMeta } from "@/shared/types/pagination";
 import { sectionSchemas, type SectionId } from "../schemas";
@@ -181,4 +184,28 @@ export async function uploadCandidateDocument(
 // also move the senatorial district — purely local derivation, no request.
 export function deriveSenatorialDistrict(lga: string): string | undefined {
   return LGA_TO_DISTRICT[lga as keyof typeof LGA_TO_DISTRICT];
+}
+
+// Admin / Super Admin: replace a contestant's profile photo. The image goes
+// straight to Cloudinary; only its reference is saved here.
+export async function changeContestantAvatar(
+  id: string,
+  image: Blob,
+  onProgress?: (percent: number) => void,
+): Promise<{ photo: string }> {
+  const uploaded = await uploadContestantAvatar(id, image, { onProgress });
+  return request<{ photo: string }>(`/admin/contestants/${id}/avatar`, {
+    method: "PATCH",
+    body: JSON.stringify({ url: uploaded.url, publicId: uploaded.publicId }),
+  });
+}
+
+// The local government each contestant represents (one or many at once).
+export async function setRepresentingLga(
+  items: { id: string; lga: string }[],
+): Promise<{ changed: number }> {
+  return request<{ changed: number }>("/admin/contestants/representing-lga", {
+    method: "PATCH",
+    body: JSON.stringify({ items }),
+  });
 }
