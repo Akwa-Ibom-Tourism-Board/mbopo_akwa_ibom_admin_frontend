@@ -47,6 +47,73 @@ export function toRow(c: Candidate, score?: ScoreSummary): CompiledRow {
   };
 }
 
+// Fields that can be switched on or off for the preview and the downloads.
+// The contestant's name is always included.
+export const FIELDS = [
+  { key: "photo", label: "Photo" },
+  { key: "representing", label: "Representing LGA" },
+  { key: "reference", label: "Reference" },
+  { key: "lga", label: "LGA of origin" },
+  { key: "dob", label: "Date of birth" },
+  { key: "age", label: "Age" },
+  { key: "email", label: "Email" },
+  { key: "phone", label: "Phone" },
+  { key: "total", label: "Total score" },
+  { key: "average", label: "Average · judges" },
+] as const;
+export type FieldKey = (typeof FIELDS)[number]["key"];
+export const ALL_FIELDS: FieldKey[] = FIELDS.map((f) => f.key);
+export const fieldLabel = (key: FieldKey) =>
+  FIELDS.find((f) => f.key === key)!.label;
+
+// Parts of the document that can be included or left out.
+export const SECTIONS = [
+  { key: "summary", label: "Summary", hint: "One compact table" },
+  {
+    key: "profiles",
+    label: "Contestant profiles",
+    hint: "Full details per contestant",
+  },
+  { key: "coverage", label: "LGA coverage", hint: "Who represents each LGA" },
+] as const;
+export type SectionKey = (typeof SECTIONS)[number]["key"];
+export const ALL_SECTIONS: SectionKey[] = SECTIONS.map((s) => s.key);
+
+// Compact fields that fit in the summary; profiles carry everything chosen.
+export const SUMMARY_FIELDS: FieldKey[] = [
+  "reference",
+  "representing",
+  "lga",
+  "age",
+  "total",
+];
+
+// Plain-text value of a (non-photo) field.
+export function fieldText(r: CompiledRow, key: FieldKey): string {
+  switch (key) {
+    case "representing":
+      return r.representingLga;
+    case "reference":
+      return r.referenceCode;
+    case "lga":
+      return r.lga;
+    case "dob":
+      return r.dateOfBirth;
+    case "age":
+      return r.age == null ? "—" : String(r.age);
+    case "email":
+      return r.email;
+    case "phone":
+      return r.phone;
+    case "total":
+      return fmt(r.total);
+    case "average":
+      return `${fmt(r.average)} · ${r.judges}`;
+    default:
+      return "";
+  }
+}
+
 export const fmt = (n: number | null, digits = 2) =>
   n == null ? "—" : n.toFixed(digits);
 
@@ -140,7 +207,14 @@ export async function loadPhotos(rows: CompiledRow[], size = 320) {
   const entries = await Promise.all(
     rows.map(async (r) => [r.id, await loadPhoto(r.photo, size)] as const),
   );
-  return new Map(entries);
+  const map = new Map(entries);
+  // Contestants who have a photo that couldn't be loaded.
+  const failed = rows.filter((r) => r.photo && !map.get(r.id)).length;
+  return { map, failed };
+}
+
+export interface ExportResult {
+  missingPhotos: number;
 }
 
 export async function loadAsset(url: string): Promise<string | null> {

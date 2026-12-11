@@ -3,6 +3,8 @@ import styled from "styled-components";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  EyeOff,
   FileSpreadsheet,
   FileText,
   Search,
@@ -24,12 +26,21 @@ import {
   Spinner,
 } from "@/shared/ui";
 import { Badge } from "@/shared/components";
+import { usePersistedState } from "@/shared/hooks/usePersistedState";
 import { AKWA_IBOM_LGAS } from "@/lib/constants";
 import { friendlyMessage } from "@/lib/http";
 import { useSetRepresentingLga } from "@/features/candidates/api/hooks";
 import type { Participant } from "@/features/stages/utils/participants";
 import {
+  ALL_FIELDS,
+  ALL_SECTIONS,
+  FIELDS,
+  SECTIONS,
+  type SectionKey,
   coverage,
+  fieldLabel,
+  fieldText,
+  type FieldKey,
   fmt,
   toRow,
   type CompiledRow,
@@ -170,6 +181,58 @@ const Coverage = styled.div<{ $pct: number }>`
   }
 `;
 
+const Fields = styled.div`
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px dashed ${({ theme }) => theme.colors.border};
+  border-radius: ${({ theme }) => theme.radii.lg};
+  font-size: 0.8125rem;
+
+  > span:first-child {
+    font-weight: 600;
+  }
+  small {
+    font-weight: 400;
+    color: ${({ theme }) => theme.colors.muted.foreground};
+  }
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  > span:last-child {
+    display: flex;
+    gap: 4px;
+  }
+  button[aria-pressed] {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s,
+      border-color 0.15s;
+    border: 1px solid ${({ theme }) => theme.colors.border};
+    background: transparent;
+    color: ${({ theme }) => theme.colors.muted.foreground};
+    text-decoration: line-through;
+  }
+  button[aria-pressed="true"] {
+    border-color: transparent;
+    background: ${({ theme }) => theme.alpha(theme.colors.primary.DEFAULT, 0.1)};
+    color: ${({ theme }) => theme.colors.primary.DEFAULT};
+    text-decoration: none;
+  }
+  button[aria-pressed]:disabled {
+    cursor: default;
+  }
+`;
+
 const Cards = styled.ol`
   list-style: none;
   margin: 0;
@@ -178,9 +241,10 @@ const Cards = styled.ol`
   gap: 12px;
 `;
 
-const Card = styled.li`
+const Card = styled.li<{ $photo: boolean }>`
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-columns: ${({ $photo }) =>
+    $photo ? "132px minmax(0, 1fr)" : "minmax(0, 1fr)"};
   gap: 18px;
   padding: 16px;
   border: 1px solid ${({ theme }) => theme.colors.border};
@@ -250,6 +314,27 @@ export function CompileProfilesDialog({
   const [title, setTitle] = useState(`${stageTitle} — Contestant profiles`);
   const [busy, setBusy] = useState<"pdf" | "xlsx" | null>(null);
   const save = useSetRepresentingLga();
+  const [fields, setFields] = usePersistedState<FieldKey[]>(
+    "compile-fields",
+    ALL_FIELDS,
+  );
+  // Keep the canonical order whatever order they were toggled in.
+  const toggleField = (k: FieldKey) =>
+    setFields((f) =>
+      ALL_FIELDS.filter((x) => (x === k ? !f.includes(k) : f.includes(x))),
+    );
+  const [sections, setSections] = usePersistedState<SectionKey[]>(
+    "compile-sections",
+    ALL_SECTIONS,
+  );
+  const toggleSection = (k: SectionKey) =>
+    setSections((cur) =>
+      ALL_SECTIONS.filter((x) =>
+        x === k ? !cur.includes(k) : cur.includes(x),
+      ),
+    );
+  const on = (k: FieldKey) => fields.includes(k);
+  const facts = fields.filter((k) => k !== "photo" && k !== "representing");
 
   const byId = useMemo(
     () => new Map(rows.map((r) => [r.candidate.id, r.candidate])),
@@ -310,12 +395,21 @@ export function CompileProfilesDialog({
   const download = async (kind: "pdf" | "xlsx") => {
     setBusy(kind);
     try {
-      if (kind === "pdf")
-        await (await import("./exportPdf")).downloadPdf(title, compiled);
-      else await (await import("./exportExcel")).downloadExcel(title, compiled);
+      const result =
+        kind === "pdf"
+          ? await (
+              await import("./exportPdf")
+            ).downloadPdf(title, compiled, fields, sections)
+          : await (
+              await import("./exportExcel")
+            ).downloadExcel(title, compiled, fields, sections);
       toast.success(
         kind === "pdf" ? "PDF downloaded" : "Excel sheet downloaded",
       );
+      if (result.missingPhotos > 0)
+        toast.warning(
+          `${result.missingPhotos} photo${result.missingPhotos === 1 ? "" : "s"} couldn't be loaded and ${result.missingPhotos === 1 ? "was" : "were"} left out. Check your connection and try again.`,
+        );
     } catch (e) {
       console.error(e);
       toast.error("Couldn't build the file. Please try again.");
@@ -449,23 +543,25 @@ export function CompileProfilesDialog({
               onChange={(e) => setTitle(e.target.value)}
               aria-label="Document title"
             />
-            <Coverage $pct={(cov.covered / cov.totalLgas) * 100}>
-              <strong>
-                {cov.covered} of {cov.totalLgas} LGAs represented
-              </strong>
-              <div className="bar" />
-              {cov.missing.length > 0 && (
-                <p>Not represented: {cov.missing.join(", ")}</p>
-              )}
-              {cov.shared.length > 0 && (
-                <p style={{ color: "#B45309" }}>
-                  Shared:{" "}
-                  {cov.shared
-                    .map(([lga, list]) => `${lga} (${list.length})`)
-                    .join(", ")}
-                </p>
-              )}
-            </Coverage>
+            {on("representing") && (
+              <Coverage $pct={(cov.covered / cov.totalLgas) * 100}>
+                <strong>
+                  {cov.covered} of {cov.totalLgas} LGAs represented
+                </strong>
+                <div className="bar" />
+                {cov.missing.length > 0 && (
+                  <p>Not represented: {cov.missing.join(", ")}</p>
+                )}
+                {cov.shared.length > 0 && (
+                  <p style={{ color: "#B45309" }}>
+                    Shared:{" "}
+                    {cov.shared
+                      .map(([lga, list]) => `${lga} (${list.length})`)
+                      .join(", ")}
+                  </p>
+                )}
+              </Coverage>
+            )}
             <Toolbar>
               <span>Sort by</span>
               <span style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -488,20 +584,97 @@ export function CompileProfilesDialog({
                 ))}
               </span>
             </Toolbar>
+            <Fields aria-label="Sections to include">
+              <span>
+                Sections{" "}
+                <small>
+                  ({sections.length} of {ALL_SECTIONS.length} · pick at least
+                  one)
+                </small>
+              </span>
+              <div>
+                {SECTIONS.map((sec) => {
+                  const active = sections.includes(sec.key);
+                  return (
+                    <button
+                      key={sec.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleSection(sec.key)}
+                      title={sec.hint}
+                    >
+                      {active ? <Check size={12} /> : <EyeOff size={12} />}{" "}
+                      {sec.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSections(ALL_SECTIONS)}
+                >
+                  All sections
+                </Button>
+              </span>
+            </Fields>
+            <Fields aria-label="Fields to include">
+              <span>
+                Include in download{" "}
+                <small>
+                  ({fields.length + 1} of {ALL_FIELDS.length + 1} fields)
+                </small>
+              </span>
+              <div>
+                <button type="button" aria-pressed disabled>
+                  <Check size={12} /> Full name
+                </button>
+                {FIELDS.map((f) => {
+                  const active = fields.includes(f.key);
+                  return (
+                    <button
+                      key={f.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleField(f.key)}
+                      title={active ? "Click to mute" : "Click to include"}
+                    >
+                      {active ? <Check size={12} /> : <EyeOff size={12} />}{" "}
+                      {f.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setFields(ALL_FIELDS)}
+                >
+                  Select all
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setFields([])}>
+                  Name only
+                </Button>
+              </span>
+            </Fields>
             <Cards>
               {compiled.map((r, i) => (
-                <Card key={r.id}>
-                  <div>
-                    <Thumb $size={132}>
-                      {r.photo ? (
-                        <img src={r.photo} alt={r.name} />
-                      ) : (
-                        <span style={{ fontSize: 40 }}>
-                          {r.name.slice(0, 1)}
-                        </span>
-                      )}
-                    </Thumb>
-                  </div>
+                <Card key={r.id} $photo={on("photo")}>
+                  {on("photo") && (
+                    <div>
+                      <Thumb $size={132}>
+                        {r.photo ? (
+                          <img src={r.photo} alt={r.name} />
+                        ) : (
+                          <span style={{ fontSize: 40 }}>
+                            {r.name.slice(0, 1)}
+                          </span>
+                        )}
+                      </Thumb>
+                    </div>
+                  )}
                   <div style={{ minWidth: 0, width: "100%" }}>
                     <h3>
                       <span style={{ opacity: 0.5, fontWeight: 500 }}>
@@ -509,61 +682,40 @@ export function CompileProfilesDialog({
                       </span>
                       {r.name}
                     </h3>
-                    <Rep>
-                      <span>
-                        <Combobox
-                          value={r.representingLga}
-                          onValueChange={(v) => changeLga(r, v)}
-                          options={AKWA_IBOM_LGAS}
-                          placeholder="Representing LGA"
-                          searchPlaceholder="Search LGAs"
-                        />
-                      </span>
-                      {r.representingLga !== r.lga && (
-                        <Badge $tone="secondary">Changed from {r.lga}</Badge>
-                      )}
-                      {(cov.byLga.get(r.representingLga)?.length ?? 0) > 1 && (
-                        <Badge $tone="danger">Shared LGA</Badge>
-                      )}
-                    </Rep>
-                    <dl>
-                      <div>
-                        <dt>LGA of origin</dt>
-                        <dd>{r.lga}</dd>
-                      </div>
-                      <div>
-                        <dt>Reference</dt>
-                        <dd>{r.referenceCode}</dd>
-                      </div>
-                      <div>
-                        <dt>Date of birth</dt>
-                        <dd>{r.dateOfBirth}</dd>
-                      </div>
-                      <div>
-                        <dt>Age</dt>
-                        <dd>{r.age ?? "—"}</dd>
-                      </div>
-                      <div>
-                        <dt>Email</dt>
-                        <dd>{r.email}</dd>
-                      </div>
-                      <div>
-                        <dt>Phone</dt>
-                        <dd>{r.phone}</dd>
-                      </div>
-                      <div>
-                        <dt>Total score</dt>
-                        <dd>
-                          <strong>{fmt(r.total)}</strong>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>Average · judges</dt>
-                        <dd>
-                          {fmt(r.average)} · {r.judges}
-                        </dd>
-                      </div>
-                    </dl>
+                    {on("representing") && (
+                      <Rep>
+                        <span>
+                          <Combobox
+                            value={r.representingLga}
+                            onValueChange={(v) => changeLga(r, v)}
+                            options={AKWA_IBOM_LGAS}
+                            placeholder="Representing LGA"
+                            searchPlaceholder="Search LGAs"
+                          />
+                        </span>
+                        {r.representingLga !== r.lga && (
+                          <Badge $tone="secondary">Changed from {r.lga}</Badge>
+                        )}
+                        {(cov.byLga.get(r.representingLga)?.length ?? 0) >
+                          1 && <Badge $tone="danger">Shared LGA</Badge>}
+                      </Rep>
+                    )}
+                    {facts.length > 0 && (
+                      <dl>
+                        {facts.map((k) => (
+                          <div key={k}>
+                            <dt>{fieldLabel(k)}</dt>
+                            <dd>
+                              {k === "total" ? (
+                                <strong>{fieldText(r, k)}</strong>
+                              ) : (
+                                fieldText(r, k)
+                              )}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
                   </div>
                 </Card>
               ))}
@@ -578,8 +730,11 @@ export function CompileProfilesDialog({
               </Button>
               <Button
                 variant="outline"
-                disabled={!!busy}
+                disabled={!!busy || sections.length === 0}
                 onClick={() => download("xlsx")}
+                title={
+                  sections.length ? undefined : "Choose at least one section"
+                }
               >
                 {busy === "xlsx" ? (
                   <Spinner size={14} />
@@ -588,7 +743,13 @@ export function CompileProfilesDialog({
                 )}{" "}
                 Excel
               </Button>
-              <Button disabled={!!busy} onClick={() => download("pdf")}>
+              <Button
+                disabled={!!busy || sections.length === 0}
+                onClick={() => download("pdf")}
+                title={
+                  sections.length ? undefined : "Choose at least one section"
+                }
+              >
                 {busy === "pdf" ? (
                   <Spinner size={14} />
                 ) : (
