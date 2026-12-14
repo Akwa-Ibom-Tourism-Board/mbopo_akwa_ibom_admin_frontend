@@ -79,6 +79,9 @@ export interface EntryJudge {
   id: string;
   name: string;
   inGroup: boolean;
+  // How many Auditions score sheets this judge has, across how many candidates.
+  sheets: number;
+  candidates: number;
 }
 
 // Admin / Super Admin: entering a judge's Auditions score sheet for them.
@@ -107,6 +110,19 @@ export async function enterScore(
     }),
   });
   return fromBackendScore(saved);
+}
+
+// Removes a judge's Auditions scores, for one candidate or for all of them.
+export async function deleteJudgeScores(input: {
+  judgeId: string;
+  candidateId?: string;
+}): Promise<{ sheets: number; candidates: number }> {
+  const query = new URLSearchParams({
+    judgeId: input.judgeId,
+    scope: input.candidateId ? "candidate" : "all",
+    ...(input.candidateId ? { applicationId: input.candidateId } : {}),
+  });
+  return request(`/admin/judging/scores/entry?${query}`, { method: "DELETE" });
 }
 
 export async function disqualifyCandidates(

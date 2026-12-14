@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { candidateKeys } from "@/features/candidates/api/hooks";
 import type { PhaseId } from "@/lib/phases";
 import {
+  deleteJudgeScores,
   disqualifyCandidates,
   closeStage,
   getFinalizeStatus,
@@ -79,6 +80,11 @@ export const useScoreEntry = (candidateId: string) =>
     queryFn: () => getScoreEntry(candidateId),
     enabled: !!candidateId,
   });
+
+export function useDeleteJudgeScores() {
+  const invalidate = useInvalidateJudging();
+  return useMutation({ mutationFn: deleteJudgeScores, onSuccess: invalidate });
+}
 
 export function useDisqualify() {
   const invalidate = useInvalidateJudging();

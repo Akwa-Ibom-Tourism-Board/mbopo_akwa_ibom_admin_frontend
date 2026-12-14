@@ -23,6 +23,7 @@ import { media } from "@/theme";
 import { enterScore } from "../api";
 import { useScoreEntry } from "../api/hooks";
 import { CriteriaRubric } from "../components/CriteriaRubric";
+import { DeleteJudgeScores } from "../components/DeleteJudgeScores";
 import { ScoreForm } from "../components/ScoreForm";
 import { VIDEO_ROUND_ID, roundsOf } from "../data/mock-stages";
 
@@ -339,6 +340,16 @@ export function ScoreEntryPage() {
               </>
             )}
           </Card>
+
+          {judge && !locked && judge.sheets > 0 && (
+            <DeleteJudgeScores
+              key={`${judge.id}-${candidate.id}`}
+              judge={judge}
+              candidateId={candidate.id}
+              candidateName={candidate.name}
+              sheetsForCandidate={mine.length}
+            />
+          )}
         </>
       )}
     </>
