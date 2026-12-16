@@ -19,6 +19,14 @@ export async function saveVotingSettings(
   });
 }
 
+export async function runVotingAction(
+  action: "open" | "close" | "reset-votes",
+): Promise<VotingSettings> {
+  return request<VotingSettings>(`/admin/voting-content/settings/${action}`, {
+    method: "POST",
+  });
+}
+
 interface BackendNewsPost {
   id: string;
   title: string;

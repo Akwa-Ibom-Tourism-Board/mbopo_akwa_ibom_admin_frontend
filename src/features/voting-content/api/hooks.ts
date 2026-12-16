@@ -5,6 +5,7 @@ import {
   getNewsPosts,
   getSponsors,
   getVotingSettings,
+  runVotingAction,
   saveNewsPost,
   saveSponsor,
   saveVotingSettings,
@@ -33,6 +34,8 @@ export const useVotingSettings = () =>
   });
 export const useSaveVotingSettings = () =>
   useMutate(saveVotingSettings, keys.settings);
+
+export const useVotingAction = () => useMutate(runVotingAction, keys.settings);
 
 export const useNewsPosts = () =>
   useQuery({ queryKey: keys.news, queryFn: getNewsPosts });

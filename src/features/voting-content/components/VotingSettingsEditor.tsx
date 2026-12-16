@@ -11,7 +11,11 @@ import {
 } from "@/shared/ui";
 import { ConfirmDialog } from "@/shared/components";
 import { formatDateTime, formatNumber } from "@/lib/formatting";
-import { useSaveVotingSettings, useVotingSettings } from "../api/hooks";
+import {
+  useSaveVotingSettings,
+  useVotingAction,
+  useVotingSettings,
+} from "../api/hooks";
 import { VOTING_STATUS_LABEL, type VotingSettings } from "../types";
 
 const Stack = styled.div`
@@ -176,6 +180,79 @@ function ScheduleForm({ settings }: { settings: VotingSettings }) {
   );
 }
 
+const ACTIONS = {
+  open: {
+    title: "Open voting now?",
+    description: "The public can vote for finalists straight away.",
+    confirmLabel: "Open voting",
+    done: "Voting is open",
+    destructive: false,
+  },
+  close: {
+    title: "Close voting now?",
+    description: "No more votes will be accepted. Votes already cast are kept.",
+    confirmLabel: "Close voting",
+    done: "Voting is closed",
+    destructive: true,
+  },
+  "reset-votes": {
+    title: "Reset all votes?",
+    description:
+      "Every vote is permanently deleted and all candidates go back to zero. People who voted can vote again. This can't be undone.",
+    confirmLabel: "Delete all votes",
+    done: "All votes have been reset",
+    destructive: true,
+  },
+} as const;
+
+function VotingControls({ settings }: { settings: VotingSettings }) {
+  const run = useVotingAction();
+  const [pending, setPending] = useState<keyof typeof ACTIONS | null>(null);
+  const action = pending ? ACTIONS[pending] : null;
+
+  return (
+    <>
+      <Actions style={{ marginTop: 20 }}>
+        {settings.status === "open" ? (
+          <Button type="button" onClick={() => setPending("close")}>
+            Close voting now
+          </Button>
+        ) : (
+          <Button type="button" onClick={() => setPending("open")}>
+            Open voting now
+          </Button>
+        )}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setPending("reset-votes")}
+        >
+          Reset all votes
+        </Button>
+      </Actions>
+      <ConfirmDialog
+        open={!!pending}
+        onOpenChange={(open) => !open && setPending(null)}
+        title={action?.title ?? ""}
+        description={action?.description}
+        destructive={action?.destructive}
+        confirmLabel={action?.confirmLabel}
+        loading={run.isPending}
+        onConfirm={() =>
+          pending &&
+          run.mutate(pending, {
+            onSuccess: () => {
+              toast.success(ACTIONS[pending].done);
+              setPending(null);
+            },
+            onError: (e) => toast.error(e.message),
+          })
+        }
+      />
+    </>
+  );
+}
+
 export function VotingSettingsEditor() {
   const { data, isLoading, error } = useVotingSettings();
 
@@ -207,6 +284,7 @@ export function VotingSettingsEditor() {
               </div>
             )}
           </Summary>
+          <VotingControls settings={data} />
         </CardContent>
       </Card>
       <Card>
