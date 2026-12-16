@@ -92,7 +92,7 @@ export type Capability =
   // Read-only view of judges' submitted scores — Admin/Super Admin.
   | "scores.view"
   // Voting platform
-  | "voting.pricing"
+  | "voting.settings"
   | "voting.news"
   | "voting.sponsors"
   // Users — "manage" is create/edit/activate/reset-password, shared with
@@ -170,7 +170,7 @@ export const PERMISSIONS: Record<Capability, readonly Role[]> = {
   "stages.reset": ["super_admin"],
   "scores.view": ["super_admin", "admin"],
 
-  "voting.pricing": ["super_admin", "admin"],
+  "voting.settings": ["super_admin", "admin"],
   "voting.news": ["super_admin", "admin", "media"],
   "voting.sponsors": ["super_admin", "admin", "media"],
 

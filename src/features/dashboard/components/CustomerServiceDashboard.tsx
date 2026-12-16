@@ -57,7 +57,7 @@ export function CustomerServiceDashboard() {
 
       <NoteBox>
         Your access is limited to messages. User accounts, judging, voting
-        content and pricing are handled by other roles.
+        content and voting settings are handled by other roles.
       </NoteBox>
     </>
   );

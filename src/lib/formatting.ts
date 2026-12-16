@@ -1,13 +1,5 @@
 import { format, formatDistanceToNow, parseISO } from "date-fns";
 
-const naira = new Intl.NumberFormat("en-NG", {
-  style: "currency",
-  currency: "NGN",
-  maximumFractionDigits: 0,
-});
-
-export const formatNaira = (amount: number) => naira.format(amount);
-
 export const formatNumber = (n: number) => n.toLocaleString("en-NG");
 
 const toDate = (value: string | Date) =>

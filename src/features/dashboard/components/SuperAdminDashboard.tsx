@@ -3,7 +3,7 @@ import {
   LifeBuoy,
   Newspaper,
   Handshake,
-  Tag,
+  CalendarClock,
   UserCog,
   Users,
 } from "lucide-react";
@@ -11,8 +11,9 @@ import { PageHeader } from "@/shared/components";
 import { useCandidateStats } from "@/features/candidates/api/hooks";
 import { useComplaints } from "@/features/complaints";
 import { useUsers } from "@/features/users";
-import { useVoteTiers } from "@/features/voting-content/api/hooks";
-import { formatNaira, formatNumber } from "@/lib/formatting";
+import { VOTING_STATUS_LABEL } from "@/features/voting-content/types";
+import { useVotingSettings } from "@/features/voting-content/api/hooks";
+import { formatNumber } from "@/lib/formatting";
 import { count, useCurrentStage, useRecentActivity } from "../hooks";
 import {
   ActivityList,
@@ -30,21 +31,17 @@ export function SuperAdminDashboard() {
   const stats = useCandidateStats().data;
   const users = useUsers().data;
   const open = useComplaints({ status: "open", limit: 1 }).data?.meta.total;
-  const tiers = useVoteTiers().data;
+  const voting = useVotingSettings().data;
   const activity = useRecentActivity();
   const stage = useCurrentStage();
   const counts = useParticipantsCount().data;
 
   const votes = stats?.totalVotes;
-  const cheapest = tiers?.length
-    ? Math.min(...tiers.map((t) => t.priceNaira / t.votes))
-    : undefined;
-
   return (
     <>
       <PageHeader
         title="Super Admin overview"
-        description="Full control of staff accounts, the voting platform and pricing."
+        description="Full control of staff accounts and the voting platform."
       />
       <StatGrid>
         <StatTile
@@ -73,9 +70,8 @@ export function SuperAdminDashboard() {
           value={votes == null ? "—" : formatNumber(votes)}
         />
         <StatTile
-          label="Best vote rate"
-          value={cheapest == null ? "—" : formatNaira(cheapest)}
-          hint={`${tiers?.length ?? 0} vote tiers`}
+          label="Public voting"
+          value={voting ? VOTING_STATUS_LABEL[voting.status] : "—"}
         />
       </StatGrid>
 
@@ -97,10 +93,10 @@ export function SuperAdminDashboard() {
               icon: UserCog,
             },
             {
-              to: "/voting/pricing",
-              title: "Vote pricing",
-              text: "Set the cost of voting.",
-              icon: Tag,
+              to: "/voting/settings",
+              title: "Voting settings",
+              text: "Set when voting opens and closes.",
+              icon: CalendarClock,
             },
             {
               to: "/voting/picture-news",

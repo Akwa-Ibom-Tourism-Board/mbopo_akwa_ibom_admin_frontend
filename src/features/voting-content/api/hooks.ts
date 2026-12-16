@@ -4,14 +4,14 @@ import {
   deleteSponsor,
   getNewsPosts,
   getSponsors,
-  getVoteTiers,
+  getVotingSettings,
   saveNewsPost,
   saveSponsor,
-  saveVoteTiers,
+  saveVotingSettings,
 } from ".";
 
 const keys = {
-  tiers: ["voting-content", "tiers"] as const,
+  settings: ["voting-content", "settings"] as const,
   news: ["voting-content", "news"] as const,
   sponsors: ["voting-content", "sponsors"] as const,
 };
@@ -24,9 +24,15 @@ function useMutate<A, R>(fn: (arg: A) => Promise<R>, key: readonly string[]) {
   });
 }
 
-export const useVoteTiers = () =>
-  useQuery({ queryKey: keys.tiers, queryFn: getVoteTiers });
-export const useSaveVoteTiers = () => useMutate(saveVoteTiers, keys.tiers);
+export const useVotingSettings = () =>
+  useQuery({
+    queryKey: keys.settings,
+    queryFn: getVotingSettings,
+    // Keeps the status and vote total current while the page is open.
+    refetchInterval: 60_000,
+  });
+export const useSaveVotingSettings = () =>
+  useMutate(saveVotingSettings, keys.settings);
 
 export const useNewsPosts = () =>
   useQuery({ queryKey: keys.news, queryFn: getNewsPosts });

@@ -1,14 +1,21 @@
 import { request } from "@/lib/http";
-import type { NewsPost, Sponsor, VoteTier } from "../types";
+import type {
+  NewsPost,
+  Sponsor,
+  VotingSchedule,
+  VotingSettings,
+} from "../types";
 
-export async function getVoteTiers(): Promise<VoteTier[]> {
-  return request<VoteTier[]>("/admin/voting-content/pricing");
+export async function getVotingSettings(): Promise<VotingSettings> {
+  return request<VotingSettings>("/admin/voting-content/settings");
 }
 
-export async function saveVoteTiers(next: VoteTier[]): Promise<VoteTier[]> {
-  return request<VoteTier[]>("/admin/voting-content/pricing", {
+export async function saveVotingSettings(
+  next: VotingSchedule,
+): Promise<VotingSettings> {
+  return request<VotingSettings>("/admin/voting-content/settings", {
     method: "PUT",
-    body: JSON.stringify({ tiers: next }),
+    body: JSON.stringify(next),
   });
 }
 
@@ -39,7 +46,9 @@ export async function getNewsPosts(): Promise<NewsPost[]> {
   return posts.map(fromBackendNews);
 }
 
-export async function saveNewsPost(post: Omit<NewsPost, "id"> & { id?: string }): Promise<NewsPost> {
+export async function saveNewsPost(
+  post: Omit<NewsPost, "id"> & { id?: string },
+): Promise<NewsPost> {
   const saved = await request<BackendNewsPost>("/admin/voting-content/news", {
     method: "POST",
     body: JSON.stringify({
@@ -77,21 +86,28 @@ const fromBackendSponsor = (s: BackendSponsor): Sponsor => ({
 });
 
 export async function getSponsors(): Promise<Sponsor[]> {
-  const sponsors = await request<BackendSponsor[]>("/admin/voting-content/sponsors");
+  const sponsors = await request<BackendSponsor[]>(
+    "/admin/voting-content/sponsors",
+  );
   return sponsors.map(fromBackendSponsor);
 }
 
-export async function saveSponsor(sponsor: Omit<Sponsor, "id"> & { id?: string }): Promise<Sponsor> {
-  const saved = await request<BackendSponsor>("/admin/voting-content/sponsors", {
-    method: "POST",
-    body: JSON.stringify({
-      id: sponsor.id,
-      name: sponsor.name,
-      description: sponsor.description || null,
-      websiteUrl: sponsor.websiteUrl || null,
-      logoUrl: sponsor.logo || null,
-    }),
-  });
+export async function saveSponsor(
+  sponsor: Omit<Sponsor, "id"> & { id?: string },
+): Promise<Sponsor> {
+  const saved = await request<BackendSponsor>(
+    "/admin/voting-content/sponsors",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        id: sponsor.id,
+        name: sponsor.name,
+        description: sponsor.description || null,
+        websiteUrl: sponsor.websiteUrl || null,
+        logoUrl: sponsor.logo || null,
+      }),
+    },
+  );
   return fromBackendSponsor(saved);
 }
 

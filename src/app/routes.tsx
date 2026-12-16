@@ -12,7 +12,7 @@ import { SettingsPage } from "@/features/settings";
 import { BulkAddUsersPage, UsersPage } from "@/features/users";
 import {
   PictureNewsAdminPage,
-  PricingPage,
+  VotingSettingsPage,
   SponsorsAdminPage,
 } from "@/features/voting-content";
 import {
@@ -97,8 +97,8 @@ export function AppRoutes() {
             <Route path="/judging/leaderboard" element={<LeaderboardPage />} />
           </Route>
 
-          <Route element={<RoleGuard capability="voting.pricing" />}>
-            <Route path="/voting/pricing" element={<PricingPage />} />
+          <Route element={<RoleGuard capability="voting.settings" />}>
+            <Route path="/voting/settings" element={<VotingSettingsPage />} />
           </Route>
           <Route element={<RoleGuard capability="voting.news" />}>
             <Route

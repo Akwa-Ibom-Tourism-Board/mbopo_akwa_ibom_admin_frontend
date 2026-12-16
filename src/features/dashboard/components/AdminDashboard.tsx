@@ -3,7 +3,7 @@ import {
   LifeBuoy,
   Newspaper,
   Handshake,
-  Tag,
+  CalendarClock,
   UserCog,
   Users,
 } from "lucide-react";
@@ -91,10 +91,10 @@ export function AdminDashboard() {
               icon: UserCog,
             },
             {
-              to: "/voting/pricing",
-              title: "Vote pricing",
-              text: "Edit the vote tiers.",
-              icon: Tag,
+              to: "/voting/settings",
+              title: "Voting settings",
+              text: "Set when voting opens and closes.",
+              icon: CalendarClock,
             },
             {
               to: "/voting/picture-news",

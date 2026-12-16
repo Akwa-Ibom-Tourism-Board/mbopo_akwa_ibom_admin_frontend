@@ -11,7 +11,7 @@ import {
   Handshake,
   Settings,
   Shuffle,
-  Tag,
+  CalendarClock,
   Trophy,
   UserCog,
   Users,
@@ -116,10 +116,10 @@ export const NAV_GROUPS: NavGroupConfig[] = [
     label: "Voting platform",
     items: [
       {
-        to: "/voting/pricing",
-        label: "Vote Pricing",
-        icon: Tag,
-        capability: "voting.pricing",
+        to: "/voting/settings",
+        label: "Voting Settings",
+        icon: CalendarClock,
+        capability: "voting.settings",
       },
       {
         to: "/voting/picture-news",

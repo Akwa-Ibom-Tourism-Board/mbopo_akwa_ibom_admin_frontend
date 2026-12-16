@@ -1,10 +1,24 @@
-// Same shapes as mbopo_akwa_ibom_voting's VoteTier / PictureNewsItem /
+// Same shapes as mbopo_akwa_ibom_voting's PictureNewsItem /
 // Sponsor so the voting site can read what this app writes. One addition:
 // NewsPost.videoUrls, since Media attaches YouTube links to posts (§3, §7) —
 // the voting site's type needs the same optional field when wired up.
-export interface VoteTier {
-  votes: number;
-  priceNaira: number;
+export type VotingStatus = "unscheduled" | "upcoming" | "open" | "closed";
+
+export const VOTING_STATUS_LABEL: Record<VotingStatus, string> = {
+  unscheduled: "Not scheduled",
+  upcoming: "Not yet open",
+  open: "Open",
+  closed: "Closed",
+};
+
+export interface VotingSchedule {
+  opensAt: string | null; // ISO
+  closesAt: string | null; // ISO
+}
+
+export interface VotingSettings extends VotingSchedule {
+  status: VotingStatus;
+  totalVotes: number;
 }
 
 export interface NewsPost {

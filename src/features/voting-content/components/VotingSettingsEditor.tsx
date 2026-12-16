@@ -1,0 +1,223 @@
+import { useState } from "react";
+import styled from "styled-components";
+import { toast } from "sonner";
+import {
+  Button,
+  Card,
+  CardContent,
+  Input,
+  Label,
+  LoadingState,
+} from "@/shared/ui";
+import { ConfirmDialog } from "@/shared/components";
+import { formatDateTime, formatNumber } from "@/lib/formatting";
+import { useSaveVotingSettings, useVotingSettings } from "../api/hooks";
+import { VOTING_STATUS_LABEL, type VotingSettings } from "../types";
+
+const Stack = styled.div`
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+`;
+
+const Summary = styled.dl`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  margin: 0;
+
+  dt {
+    color: ${({ theme }) => theme.colors.muted.foreground};
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+`;
+
+const Fields = styled.div`
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+
+  > div {
+    display: grid;
+    gap: 6px;
+  }
+`;
+
+const Hint = styled.p`
+  margin: 12px 0;
+  color: ${({ theme }) => theme.colors.muted.foreground};
+  font-size: 0.8125rem;
+`;
+
+const Err = styled.p`
+  margin: 0 0 12px;
+  color: ${({ theme }) => theme.colors.destructive.DEFAULT};
+  font-size: 0.875rem;
+`;
+
+const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+`;
+
+// <input type="datetime-local"> works in the device's own time zone.
+const toInput = (iso: string | null) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+};
+
+function ScheduleForm({ settings }: { settings: VotingSettings }) {
+  const save = useSaveVotingSettings();
+  const [opensAt, setOpensAt] = useState(toInput(settings.opensAt));
+  const [closesAt, setClosesAt] = useState(toInput(settings.closesAt));
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const error =
+    opensAt && closesAt && new Date(closesAt) <= new Date(opensAt)
+      ? "Closing must be after opening."
+      : null;
+  const dirty =
+    opensAt !== toInput(settings.opensAt) ||
+    closesAt !== toInput(settings.closesAt);
+
+  const submit = (
+    next: { opensAt: string | null; closesAt: string | null },
+    message: string,
+  ) =>
+    save.mutate(next, {
+      onSuccess: () => {
+        toast.success(message);
+        setConfirmClear(false);
+      },
+      onError: (e) => toast.error(e.message),
+    });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit(
+          {
+            opensAt: new Date(opensAt).toISOString(),
+            closesAt: new Date(closesAt).toISOString(),
+          },
+          "Voting schedule saved",
+        );
+      }}
+    >
+      <Fields>
+        <div>
+          <Label htmlFor="voting-opens">Voting opens</Label>
+          <Input
+            id="voting-opens"
+            type="datetime-local"
+            value={opensAt}
+            onChange={(e) => setOpensAt(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label htmlFor="voting-closes">Voting closes</Label>
+          <Input
+            id="voting-closes"
+            type="datetime-local"
+            value={closesAt}
+            onChange={(e) => setClosesAt(e.target.value)}
+          />
+        </div>
+      </Fields>
+      <Hint>
+        Times are in this device's time zone (
+        {Intl.DateTimeFormat().resolvedOptions().timeZone}). Candidates appear
+        on the voting site once Grand Finale Round 1 is opened.
+      </Hint>
+      {error && <Err role="alert">{error}</Err>}
+      <Actions>
+        <Button
+          type="submit"
+          disabled={
+            !opensAt || !closesAt || !!error || !dirty || save.isPending
+          }
+        >
+          {save.isPending ? "Saving…" : "Save schedule"}
+        </Button>
+        {settings.opensAt && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setConfirmClear(true)}
+          >
+            Clear schedule
+          </Button>
+        )}
+      </Actions>
+      <ConfirmDialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        title="Clear the voting schedule?"
+        description="Voting stops until new times are saved. Votes already cast are kept."
+        destructive
+        confirmLabel="Clear"
+        loading={save.isPending}
+        onConfirm={() =>
+          submit({ opensAt: null, closesAt: null }, "Voting schedule cleared")
+        }
+      />
+    </form>
+  );
+}
+
+export function VotingSettingsEditor() {
+  const { data, isLoading, error } = useVotingSettings();
+
+  if (isLoading) return <LoadingState />;
+  if (!data)
+    return (
+      <Err role="alert">
+        {error?.message ?? "Couldn't load voting settings."}
+      </Err>
+    );
+
+  return (
+    <Stack>
+      <Card>
+        <CardContent style={{ paddingTop: 20 }}>
+          <Summary>
+            <div>
+              <dt>Status</dt>
+              <dd>{VOTING_STATUS_LABEL[data.status]}</dd>
+            </div>
+            <div>
+              <dt>Votes cast</dt>
+              <dd>{formatNumber(data.totalVotes)}</dd>
+            </div>
+            {data.closesAt && (
+              <div>
+                <dt>{data.status === "closed" ? "Closed" : "Closes"}</dt>
+                <dd>{formatDateTime(data.closesAt)}</dd>
+              </div>
+            )}
+          </Summary>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent style={{ paddingTop: 20 }}>
+          {/* Remounts with fresh values after a save. */}
+          <ScheduleForm
+            key={`${data.opensAt}-${data.closesAt}`}
+            settings={data}
+          />
+        </CardContent>
+      </Card>
+    </Stack>
+  );
+}
