@@ -84,7 +84,8 @@ export function StageHeader({
   prevClosed: boolean;
   // Any later stage already closed (the event has moved on)?
   laterClosed: boolean;
-  // Later stages that have been opened — reopening this one erases them.
+  // Later stages that have been opened — reopening this one sends them back
+  // to "not opened yet" (scores kept).
   wipes: PhaseId[];
 }) {
   const can = useCan();
@@ -207,21 +208,23 @@ export function StageHeader({
         title={`Reopen ${phaseTitle(phaseId)}?`}
         description={
           <>
-            Judges will be able to change their scores for this stage again, and
-            the submitted results are undone — candidates who went through or
-            were cut come back into the stage.
+            Judges will be able to change their scores for this stage again.
+            Everyone comes back into the stage, and who went through stays
+            ticked, so you can untick one candidate, tick another and submit
+            again. No scores are lost.
             {wipes.length > 0 && (
               <strong style={{ display: "block", marginTop: 10 }}>
-                Everything in {wipes.map(phaseTitle).join(", ")} will be erased
-                — scores, movements and disqualifications — and
-                {wipes.length === 1 ? " it goes" : " they go"} back to "not
-                opened yet". This can't be undone.
+                {wipes.map(phaseTitle).join(", ")}{" "}
+                {wipes.length === 1 ? "goes" : "go"} back to "not opened yet" —
+                scores are kept, but candidates leave it until it is opened
+                again after this stage is closed, and who passes{" "}
+                {wipes.length === 1 ? "it" : "them"} must be chosen again.
+                Finalists also disappear from the voting site until then.
               </strong>
             )}
           </>
         }
         confirmLabel="Reopen stage"
-        destructive={wipes.length > 0}
         loading={reopen.isPending}
         onConfirm={() =>
           reopen.mutate(phaseId, {

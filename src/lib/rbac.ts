@@ -81,7 +81,8 @@ export type Capability =
   // Finale round). Judges can submit results but never open or close a
   // stage themselves.
   | "stages.open"
-  // Super Admin only: reopen ANY closed stage (everything after it is wiped).
+  // Super Admin only: reopen ANY closed stage (later stages go back to
+  // "not opened yet", their scores kept).
   // Admin can only reopen the most recently closed one.
   | "stages.reopenAny"
   // Super Admin only: wipe a stage's own scores back to null and leave it

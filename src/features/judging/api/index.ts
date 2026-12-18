@@ -200,8 +200,8 @@ export async function closeStage(phase: PhaseId): Promise<void> {
 
 export async function reopenStage(
   phase: PhaseId,
-): Promise<{ wiped: PhaseId[] }> {
-  return request<{ wiped: PhaseId[] }>(`/admin/stages/${phase}/reopen`, {
+): Promise<{ reset: PhaseId[] }> {
+  return request<{ reset: PhaseId[] }>(`/admin/stages/${phase}/reopen`, {
     method: "POST",
   });
 }

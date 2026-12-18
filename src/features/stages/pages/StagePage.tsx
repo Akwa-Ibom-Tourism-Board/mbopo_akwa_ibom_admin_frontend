@@ -113,7 +113,8 @@ export function StagePage() {
     (s) => phaseIndex(s.phaseId) > phaseIndex(phaseId),
   );
   const laterClosed = after.some((s) => s.status === "closed");
-  // Stages after this one that have been opened: reopening this one erases them.
+  // Stages after this one that have been opened: reopening this one sends
+  // them back to "not opened yet".
   const wipes = after
     .filter((s) => s.status !== "pending")
     .map((s) => s.phaseId);

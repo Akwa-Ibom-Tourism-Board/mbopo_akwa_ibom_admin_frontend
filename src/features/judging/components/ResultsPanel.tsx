@@ -206,6 +206,7 @@ export function ResultsPanel({
           phaseId={phaseId}
           open={!!submitOpen}
           andClose={submitOpen === "both"}
+          previous={state.passedIds}
           onOpenChange={(o) => !o && setSubmitOpen(false)}
         />
       )}

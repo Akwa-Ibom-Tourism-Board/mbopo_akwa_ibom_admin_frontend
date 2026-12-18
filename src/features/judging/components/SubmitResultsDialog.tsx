@@ -69,11 +69,14 @@ export function SubmitResultsDialog({
   open,
   onOpenChange,
   andClose = false,
+  previous,
 }: {
   phaseId: PhaseId;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   andClose?: boolean;
+  // The selection made before the stage was reopened, if any.
+  previous?: string[] | null;
 }) {
   const board = useResultsStandings(phaseId, open);
   const submit = useSubmitResults(phaseId);
@@ -104,11 +107,26 @@ export function SubmitResultsDialog({
       setSearch("");
     } else if (!started.current && standings.length) {
       started.current = true;
-      setPassed(blank ? new Set() : suggest(phaseId, standings));
+      const fieldIds = new Set(standings.map((e) => e.candidate.id));
+      const kept = (previous ?? []).filter((id) => fieldIds.has(id));
+      setPassed(
+        kept.length
+          ? new Set(kept)
+          : blank
+            ? new Set()
+            : suggest(phaseId, standings),
+      );
     }
-  }, [open, phaseId, standings, blank]);
+  }, [open, phaseId, standings, blank, previous]);
 
   const q = search.trim().toLowerCase();
+
+  // Against the selection made before the stage was reopened.
+  const before = new Set(previous ?? []);
+  const added = [...passed].filter((id) => !before.has(id)).length;
+  const removed = [...before].filter(
+    (id) => !passed.has(id) && standings.some((e) => e.candidate.id === id),
+  ).length;
 
   const noCut =
     !finalRound && phaseId.startsWith("gf-") && passed.size >= standings.length;
@@ -163,6 +181,12 @@ export function SubmitResultsDialog({
         {passed.size} of {standings.length} going through
         {finalRound ? " — exactly one winner" : ""}.
       </Note>
+      {before.size > 0 && (
+        <Note>
+          Your earlier selection is ticked. Changes so far: {added} added,{" "}
+          {removed} removed. Anyone who went through before isn't emailed again.
+        </Note>
+      )}
       {auditions && (
         <>
           <Note>
