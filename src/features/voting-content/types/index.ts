@@ -16,8 +16,17 @@ export interface VotingSchedule {
   closesAt: string | null; // ISO
 }
 
+export type CodeChannel = "email" | "sms" | "both";
+
+export const CODE_CHANNEL_LABEL: Record<CodeChannel, string> = {
+  email: "Email only",
+  sms: "Text message (SMS) only",
+  both: "Email and text message",
+};
+
 export interface VotingSettings extends VotingSchedule {
   status: VotingStatus;
+  codeChannel: CodeChannel;
   totalVotes: number;
 }
 

@@ -1,5 +1,6 @@
 import { request } from "@/lib/http";
 import type {
+  CodeChannel,
   NewsPost,
   Sponsor,
   VotingSchedule,
@@ -17,6 +18,18 @@ export async function saveVotingSettings(
     method: "PUT",
     body: JSON.stringify(next),
   });
+}
+
+export async function saveCodeChannel(
+  codeChannel: CodeChannel,
+): Promise<VotingSettings> {
+  return request<VotingSettings>(
+    "/admin/voting-content/settings/code-channel",
+    {
+      method: "PUT",
+      body: JSON.stringify({ codeChannel }),
+    },
+  );
 }
 
 export async function runVotingAction(

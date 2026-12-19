@@ -6,6 +6,7 @@ import {
   getSponsors,
   getVotingSettings,
   runVotingAction,
+  saveCodeChannel,
   saveNewsPost,
   saveSponsor,
   saveVotingSettings,
@@ -34,6 +35,9 @@ export const useVotingSettings = () =>
   });
 export const useSaveVotingSettings = () =>
   useMutate(saveVotingSettings, keys.settings);
+
+export const useSaveCodeChannel = () =>
+  useMutate(saveCodeChannel, keys.settings);
 
 export const useVotingAction = () => useMutate(runVotingAction, keys.settings);
 

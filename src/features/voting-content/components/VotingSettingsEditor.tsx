@@ -12,11 +12,17 @@ import {
 import { ConfirmDialog } from "@/shared/components";
 import { formatDateTime, formatNumber } from "@/lib/formatting";
 import {
+  useSaveCodeChannel,
   useSaveVotingSettings,
   useVotingAction,
   useVotingSettings,
 } from "../api/hooks";
-import { VOTING_STATUS_LABEL, type VotingSettings } from "../types";
+import {
+  CODE_CHANNEL_LABEL,
+  VOTING_STATUS_LABEL,
+  type CodeChannel,
+  type VotingSettings,
+} from "../types";
 
 const Stack = styled.div`
   display: grid;
@@ -70,6 +76,67 @@ const Actions = styled.div`
   flex-wrap: wrap;
   gap: 12px;
 `;
+
+const Options = styled.div`
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 0.9375rem;
+  }
+`;
+
+const CHANNEL_HINT: Record<CodeChannel, string> = {
+  email: "Voters can only ask for their code by email.",
+  sms: "Voters can only ask for their code by text message (Nigerian numbers).",
+  both: "Voters choose whether to get their code by email or text message.",
+};
+
+function CodeChannelForm({ settings }: { settings: VotingSettings }) {
+  const save = useSaveCodeChannel();
+  const [value, setValue] = useState<CodeChannel>(settings.codeChannel);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate(value, {
+          onSuccess: () => toast.success("Voting code channel saved"),
+          onError: (e) => toast.error(e.message),
+        });
+      }}
+    >
+      <Label>How voting codes are sent</Label>
+      <Options role="radiogroup" aria-label="How voting codes are sent">
+        {(Object.keys(CODE_CHANNEL_LABEL) as CodeChannel[]).map((option) => (
+          <label key={option}>
+            <input
+              type="radio"
+              name="code-channel"
+              checked={value === option}
+              onChange={() => setValue(option)}
+            />
+            {CODE_CHANNEL_LABEL[option]}
+          </label>
+        ))}
+      </Options>
+      <Hint>{CHANNEL_HINT[value]} Takes effect straight away.</Hint>
+      <Actions>
+        <Button
+          type="submit"
+          disabled={value === settings.codeChannel || save.isPending}
+        >
+          {save.isPending ? "Saving…" : "Save"}
+        </Button>
+      </Actions>
+    </form>
+  );
+}
 
 // <input type="datetime-local"> works in the device's own time zone.
 const toInput = (iso: string | null) => {
@@ -285,6 +352,11 @@ export function VotingSettingsEditor() {
             )}
           </Summary>
           <VotingControls settings={data} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent style={{ paddingTop: 20 }}>
+          <CodeChannelForm key={data.codeChannel} settings={data} />
         </CardContent>
       </Card>
       <Card>
