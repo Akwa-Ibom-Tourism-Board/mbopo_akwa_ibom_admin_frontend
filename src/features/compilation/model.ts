@@ -20,7 +20,6 @@ export interface CompiledRow {
   name: string;
   photo: string | null;
   referenceCode: string;
-  lga: string;
   representingLga: string;
   dateOfBirth: string;
   age: number | null;
@@ -49,7 +48,6 @@ export function toRow(c: Candidate, score?: ScoreSummary): CompiledRow {
     name: c.name,
     photo: c.photo,
     referenceCode: c.referenceCode ?? "—",
-    lga: c.lga ?? "—",
     representingLga: c.representingLga ?? c.lga ?? "—",
     dateOfBirth: dob,
     age: eligibility(c.dateOfBirth).age,
@@ -68,13 +66,14 @@ export function toRow(c: Candidate, score?: ScoreSummary): CompiledRow {
   };
 }
 
+// A contestant's LGA of origin is deliberately left out: only the LGA they
+// represent is published, so a change between the two stays internal.
 // Fields that can be switched on or off for the preview and the downloads.
 // The contestant's name is always included.
 export const FIELDS = [
   { key: "photo", label: "Photo" },
   { key: "representing", label: "Representing LGA" },
   { key: "reference", label: "Reference" },
-  { key: "lga", label: "LGA of origin" },
   { key: "dob", label: "Date of birth" },
   { key: "age", label: "Age" },
   { key: "email", label: "Email" },
@@ -111,7 +110,6 @@ export const ALL_SECTIONS: SectionKey[] = SECTIONS.map((s) => s.key);
 export const SUMMARY_FIELDS: FieldKey[] = [
   "reference",
   "representing",
-  "lga",
   "age",
   "total",
 ];
@@ -131,8 +129,6 @@ export function fieldText(r: CompiledRow, key: FieldKey): string {
       return r.representingLga;
     case "reference":
       return r.referenceCode;
-    case "lga":
-      return r.lga;
     case "dob":
       return r.dateOfBirth;
     case "age":

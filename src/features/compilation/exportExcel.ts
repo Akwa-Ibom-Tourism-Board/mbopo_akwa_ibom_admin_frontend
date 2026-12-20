@@ -63,14 +63,6 @@ const FIELD_COLUMNS: Partial<Record<FieldKey, Column[]>> = {
       value: (r) => r.referenceCode,
     },
   ],
-  lga: [
-    {
-      key: "lga",
-      header: "LGA of origin",
-      width: 20,
-      value: (r) => r.lga,
-    },
-  ],
   dob: [
     {
       key: "dob",
@@ -200,7 +192,7 @@ export async function downloadExcel(
   };
 
   const columnsFor = (keys: FieldKey[]): Column[] => {
-    const cols: Column[] = [
+    return [
       { key: "n", header: "#", width: 5, center: true, value: (_, i) => i + 1 },
       ...(withPhoto
         ? [{ key: "photo", header: "Photo", width: 11, value: () => null }]
@@ -214,21 +206,6 @@ export async function downloadExcel(
       },
       ...keys.flatMap((k) => FIELD_COLUMNS[k] ?? []),
     ];
-    // Flag changed LGAs when both are shown.
-    if (keys.includes("representing") && keys.includes("lga")) {
-      cols.splice(cols.findIndex((c) => c.key === "lga") + 1, 0, {
-        key: "changed",
-        header: "Changed?",
-        width: 11,
-        center: true,
-        value: (r) => (r.representingLga !== r.lga ? "Yes" : "No"),
-        style: (c, r) => {
-          if (r.representingLga !== r.lga)
-            c.font = { bold: true, color: { argb: ORANGE_TEXT } };
-        },
-      });
-    }
-    return cols;
   };
 
   const tableSheet = (name: string, columns: Column[]) => {

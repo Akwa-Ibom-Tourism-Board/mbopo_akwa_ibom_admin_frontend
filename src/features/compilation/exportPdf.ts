@@ -276,12 +276,6 @@ export async function downloadPdf(
         doc.roundedRect(dx, fy - 2, pw, 6.5, 3.2, 3.2, "F");
         doc.setTextColor(...ORANGE_TEXT);
         doc.text(pill, dx + 4, fy + 2.4);
-        if (r.representingLga !== r.lga) {
-          doc.setFont("helvetica", "italic");
-          doc.setFontSize(7.5);
-          doc.setTextColor(...MUTED);
-          doc.text(`Changed from ${r.lga}`, dx + pw + 3, fy + 2.4);
-        }
         fy += 10;
       }
 

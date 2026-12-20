@@ -315,10 +315,12 @@ export function CompileProfilesDialog({
   const [title, setTitle] = useState(`${stageTitle} — Contestant profiles`);
   const [busy, setBusy] = useState<"pdf" | "xlsx" | null>(null);
   const save = useSetRepresentingLga();
-  const [fields, setFields] = usePersistedState<FieldKey[]>(
+  const [savedFields, setFields] = usePersistedState<FieldKey[]>(
     "compile-fields-v2",
     ALL_FIELDS,
   );
+  // Drops any field saved earlier that no longer exists.
+  const fields = ALL_FIELDS.filter((x) => savedFields.includes(x));
   // Keep the canonical order whatever order they were toggled in.
   const toggleField = (k: FieldKey) =>
     setFields((f) =>
@@ -694,9 +696,6 @@ export function CompileProfilesDialog({
                             searchPlaceholder="Search LGAs"
                           />
                         </span>
-                        {r.representingLga !== r.lga && (
-                          <Badge $tone="secondary">Changed from {r.lga}</Badge>
-                        )}
                         {(cov.byLga.get(r.representingLga)?.length ?? 0) >
                           1 && <Badge $tone="danger">Shared LGA</Badge>}
                       </Rep>
