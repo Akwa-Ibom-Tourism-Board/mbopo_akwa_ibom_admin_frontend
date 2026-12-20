@@ -40,6 +40,7 @@ import {
   coverage,
   fieldLabel,
   fieldText,
+  LONG_FIELDS,
   type FieldKey,
   fmt,
   toRow,
@@ -315,7 +316,7 @@ export function CompileProfilesDialog({
   const [busy, setBusy] = useState<"pdf" | "xlsx" | null>(null);
   const save = useSetRepresentingLga();
   const [fields, setFields] = usePersistedState<FieldKey[]>(
-    "compile-fields",
+    "compile-fields-v2",
     ALL_FIELDS,
   );
   // Keep the canonical order whatever order they were toggled in.
@@ -703,7 +704,14 @@ export function CompileProfilesDialog({
                     {facts.length > 0 && (
                       <dl>
                         {facts.map((k) => (
-                          <div key={k}>
+                          <div
+                            key={k}
+                            style={
+                              LONG_FIELDS.includes(k)
+                                ? { gridColumn: "1 / -1" }
+                                : undefined
+                            }
+                          >
                             <dt>{fieldLabel(k)}</dt>
                             <dd>
                               {k === "total" ? (

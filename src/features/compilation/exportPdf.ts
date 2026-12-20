@@ -7,6 +7,7 @@ import {
   fileStem,
   loadAsset,
   loadPhotos,
+  LONG_FIELDS,
   type CompiledRow,
   type ExportResult,
   type FieldKey,
@@ -168,13 +169,23 @@ export async function downloadPdf(
 
   // ── Profile cards, flowing down the page
   if (has("profiles")) {
-    const facts = fields.filter((k) => k !== "photo" && k !== "representing");
-    const factRows = Math.ceil(facts.length / 2);
+    const shown = fields.filter((k) => k !== "photo" && k !== "representing");
+    // Short facts sit beside the photo in two columns; written answers run
+    // full width underneath.
+    const facts = shown.filter((k) => !LONG_FIELDS.includes(k));
+    const long = shown.filter((k) => LONG_FIELDS.includes(k));
     const ps = 52; // photo size
-    // Name + optional pill + two-column facts + bottom padding.
-    const detailsH = 23 + (on("representing") ? 10 : 0) + factRows * 11;
-    const cardH = Math.max(withPhoto ? ps + 16 : 0, detailsH);
     const gap = 7;
+    const LINE_H = 4.3;
+    const TOP = 22; // where a new page's content starts
+    const w = W - M * 2;
+    const dw = w - (withPhoto ? 8 + ps + 10 : 10) - 8;
+    const colW = dw / 2;
+    const wrap = (value: string, width: number): string[] => {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      return doc.splitTextToSize(value, width);
+    };
     // First card goes on page 1 when there's no summary; else a fresh page.
     let y = has("summary") ? BOTTOM : cursor;
     if (!has("summary")) {
@@ -186,15 +197,49 @@ export async function downloadPdf(
     }
 
     rows.forEach((r, i) => {
-      if (y + cardH > BOTTOM) y = newPage("Contestant profiles");
       const x = M;
-      const w = W - M * 2;
+      const cells = facts.map((key) => ({
+        key,
+        lines: wrap(
+          key === "age" && r.age != null ? `${r.age} years` : fieldText(r, key),
+          colW - 3,
+        ),
+      }));
+      // Each pair of facts is as tall as its longer value.
+      const rowHeights: number[] = [];
+      cells.forEach((c, k) => {
+        const n = Math.floor(k / 2);
+        rowHeights[n] = Math.max(
+          rowHeights[n] ?? 0,
+          11 + (c.lines.length - 1) * LINE_H,
+        );
+      });
+      const factsH = rowHeights.reduce((sum, h) => sum + h, 0);
+      const answers = long.map((key) => ({
+        key,
+        lines: wrap(fieldText(r, key), w - 18),
+      }));
+      const detailsH = 23 + (on("representing") ? 10 : 0) + factsH;
+      const topH = Math.max(withPhoto ? ps + 16 : 0, detailsH);
+      const answersH = answers.reduce(
+        (sum, a) => sum + 8 + a.lines.length * LINE_H,
+        0,
+      );
+      const cardH = topH + (answers.length ? answersH + 4 : 0);
 
-      doc.setDrawColor(...LINE);
-      doc.setFillColor(255, 255, 255);
-      doc.roundedRect(x, y, w, cardH, 3, 3, "FD");
-      doc.setFillColor(...ORANGE);
-      doc.rect(x, y + 6, 1.4, cardH - 12, "F");
+      // Keep a card on one page when it can fit on one; a longer one starts
+      // where its top part fits and carries on overleaf.
+      if (cardH <= BOTTOM - TOP ? y + cardH > BOTTOM : y + topH + 14 > BOTTOM)
+        y = newPage("Contestant profiles");
+
+      let segmentTop = y;
+      // Borders are drawn once a page's part of the card is complete.
+      const frame = (bottom: number) => {
+        doc.setDrawColor(...LINE);
+        doc.roundedRect(x, segmentTop, w, bottom - segmentTop, 3, 3, "S");
+        doc.setFillColor(...ORANGE);
+        doc.rect(x, segmentTop + 6, 1.4, bottom - segmentTop - 12, "F");
+      };
 
       let dx = x + 10;
       if (withPhoto) {
@@ -211,8 +256,6 @@ export async function downloadPdf(
         }
         dx = x + 8 + ps + 10;
       }
-      const dw = x + w - dx - 8;
-
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8);
       doc.setTextColor(...MUTED);
@@ -242,10 +285,9 @@ export async function downloadPdf(
         fy += 10;
       }
 
-      const colW = dw / 2;
-      facts.forEach((key, k) => {
+      let cy = fy + 3;
+      cells.forEach(({ key, lines }, k) => {
         const cx = dx + (k % 2) * colW;
-        const cy = fy + 3 + Math.floor(k / 2) * 11;
         const strong = key === "total";
         doc.setFont("helvetica", "normal");
         doc.setFontSize(7);
@@ -254,12 +296,39 @@ export async function downloadPdf(
         doc.setFont("helvetica", strong ? "bold" : "normal");
         doc.setFontSize(9.5);
         doc.setTextColor(...(strong ? GREEN : INK));
-        const value =
-          key === "age" && r.age != null ? `${r.age} years` : fieldText(r, key);
-        doc.text(doc.splitTextToSize(value, colW - 3)[0], cx, cy + 4.6);
+        lines.forEach((line, n) => doc.text(line, cx, cy + 4.6 + n * LINE_H));
+        if (k % 2 === 1) cy += rowHeights[Math.floor(k / 2)]!;
       });
 
-      y += cardH + gap;
+      let ay = y + topH;
+      // Moves to a new page when the next `needed` mm won't fit.
+      const ensure = (needed: number) => {
+        if (ay + needed <= BOTTOM - 3) return;
+        frame(ay + 3);
+        segmentTop = newPage("Contestant profiles");
+        ay = segmentTop + 8;
+      };
+      answers.forEach(({ key, lines }) => {
+        ensure(5 + LINE_H);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7);
+        doc.setTextColor(...MUTED);
+        doc.text(fieldLabel(key).toUpperCase(), x + 10, ay);
+        ay += 4.6;
+        lines.forEach((line) => {
+          ensure(LINE_H);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(9.5);
+          doc.setTextColor(...INK);
+          doc.text(line, x + 10, ay);
+          ay += LINE_H;
+        });
+        ay += 3.4;
+      });
+
+      const bottom = answers.length ? ay + 1 : y + topH;
+      frame(bottom);
+      y = bottom + gap;
     });
     cursor = y;
   }

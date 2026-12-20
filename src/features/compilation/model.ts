@@ -1,6 +1,11 @@
 import { format, parseISO } from "date-fns";
 import type { Candidate } from "@/features/candidates/types";
-import { eligibility } from "@/features/candidates/utils/derive";
+import {
+  educationLabel,
+  eligibility,
+  institutionLabel,
+  occupationLabel,
+} from "@/features/candidates/utils/derive";
 import { AKWA_IBOM_LGAS } from "@/lib/constants";
 
 export interface ScoreSummary {
@@ -24,7 +29,16 @@ export interface CompiledRow {
   total: number | null;
   average: number | null;
   judges: number;
+  education: string;
+  institution: string;
+  occupation: string;
+  talents: string;
+  languages: string;
+  initiative: string;
+  why: string;
 }
+
+const text = (value: string | null | undefined) => value?.trim() || "—";
 
 export function toRow(c: Candidate, score?: ScoreSummary): CompiledRow {
   const dob = c.dateOfBirth
@@ -44,6 +58,13 @@ export function toRow(c: Candidate, score?: ScoreSummary): CompiledRow {
     total: score?.total ?? null,
     average: score?.average ?? null,
     judges: score?.judgesScored ?? 0,
+    education: text(educationLabel(c)),
+    institution: text(institutionLabel(c)),
+    occupation: text(occupationLabel(c)),
+    talents: text(c.talents),
+    languages: text(c.languages),
+    initiative: text(c.initiative),
+    why: text(c.why),
   };
 }
 
@@ -58,6 +79,13 @@ export const FIELDS = [
   { key: "age", label: "Age" },
   { key: "email", label: "Email" },
   { key: "phone", label: "Phone" },
+  { key: "education", label: "Education" },
+  { key: "institution", label: "Institution" },
+  { key: "occupation", label: "Occupation" },
+  { key: "talents", label: "Talents" },
+  { key: "languages", label: "Languages" },
+  { key: "initiative", label: "Initiative" },
+  { key: "why", label: "Why she should be Mbopo" },
   { key: "total", label: "Total score" },
   { key: "average", label: "Average · judges" },
 ] as const;
@@ -88,6 +116,14 @@ export const SUMMARY_FIELDS: FieldKey[] = [
   "total",
 ];
 
+// Written answers that can run to several lines: shown full width in profiles.
+export const LONG_FIELDS: FieldKey[] = [
+  "talents",
+  "languages",
+  "initiative",
+  "why",
+];
+
 // Plain-text value of a (non-photo) field.
 export function fieldText(r: CompiledRow, key: FieldKey): string {
   switch (key) {
@@ -105,6 +141,14 @@ export function fieldText(r: CompiledRow, key: FieldKey): string {
       return r.email;
     case "phone":
       return r.phone;
+    case "education":
+    case "institution":
+    case "occupation":
+    case "talents":
+    case "languages":
+    case "initiative":
+    case "why":
+      return r[key];
     case "total":
       return fmt(r.total);
     case "average":

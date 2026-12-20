@@ -90,6 +90,57 @@ const FIELD_COLUMNS: Partial<Record<FieldKey, Column[]>> = {
   ],
   email: [{ key: "email", header: "Email", width: 32, value: (r) => r.email }],
   phone: [{ key: "phone", header: "Phone", width: 16, value: (r) => r.phone }],
+  education: [
+    {
+      key: "education",
+      header: "Education",
+      width: 18,
+      value: (r) => r.education,
+    },
+  ],
+  institution: [
+    {
+      key: "institution",
+      header: "Institution",
+      width: 28,
+      value: (r) => r.institution,
+    },
+  ],
+  occupation: [
+    {
+      key: "occupation",
+      header: "Occupation",
+      width: 20,
+      value: (r) => r.occupation,
+    },
+  ],
+  talents: [
+    { key: "talents", header: "Talents", width: 40, value: (r) => r.talents },
+  ],
+  languages: [
+    {
+      key: "languages",
+      header: "Languages",
+      width: 24,
+      value: (r) => r.languages,
+    },
+  ],
+  initiative: [
+    {
+      key: "initiative",
+      header: "Initiative",
+      width: 48,
+      value: (r) => r.initiative,
+    },
+  ],
+  why: [
+    {
+      key: "why",
+      header: "Why she should be Mbopo",
+      width: 60,
+      value: (r) => r.why,
+    },
+  ],
   total: [
     {
       key: "total",
@@ -231,7 +282,14 @@ export async function downloadExcel(
     rows.forEach((r, i) => {
       const rowNo = 5 + i;
       const row = ws.getRow(rowNo);
-      row.height = withPhoto ? 60 : 22;
+      // Excel doesn't grow rows for wrapped text by itself.
+      const lines = Math.max(
+        1,
+        ...columns.map((c) =>
+          Math.ceil(String(c.value(r, i) ?? "").length / c.width),
+        ),
+      );
+      row.height = Math.min(409, Math.max(withPhoto ? 60 : 22, lines * 15));
       columns.forEach((c, ci) => {
         const cell = row.getCell(ci + 1);
         cell.value = c.value(r, i);
