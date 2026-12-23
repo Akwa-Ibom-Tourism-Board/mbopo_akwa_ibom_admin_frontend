@@ -10,6 +10,7 @@ import {
   LoadingState,
 } from "@/shared/ui";
 import { ConfirmDialog } from "@/shared/components";
+import { VotingReportDialog } from "./VotingReportDialog";
 import { formatDateTime, formatNumber } from "@/lib/formatting";
 import {
   useSaveCodeChannel,
@@ -275,6 +276,7 @@ const ACTIONS = {
 function VotingControls({ settings }: { settings: VotingSettings }) {
   const run = useVotingAction();
   const [pending, setPending] = useState<keyof typeof ACTIONS | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
   const action = pending ? ACTIONS[pending] : null;
 
   return (
@@ -292,11 +294,19 @@ function VotingControls({ settings }: { settings: VotingSettings }) {
         <Button
           type="button"
           variant="outline"
+          onClick={() => setReportOpen(true)}
+        >
+          Compile voting report
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
           onClick={() => setPending("reset-votes")}
         >
           Reset all votes
         </Button>
       </Actions>
+      <VotingReportDialog open={reportOpen} onOpenChange={setReportOpen} />
       <ConfirmDialog
         open={!!pending}
         onOpenChange={(open) => !open && setPending(null)}

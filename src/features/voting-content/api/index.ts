@@ -1,4 +1,5 @@
 import { request } from "@/lib/http";
+import type { VotingReportData } from "../report/model";
 import type {
   CodeChannel,
   NewsPost,
@@ -134,4 +135,8 @@ export async function saveSponsor(
 
 export async function deleteSponsor(id: string): Promise<void> {
   await request(`/admin/voting-content/sponsors/${id}`, { method: "DELETE" });
+}
+
+export async function getVotingReport(): Promise<VotingReportData> {
+  return request<VotingReportData>("/admin/voting-content/settings/report");
 }
